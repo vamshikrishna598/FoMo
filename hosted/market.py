@@ -18,11 +18,12 @@ from derivpricing.analytics.implied_vol import volEngine
 from derivpricing.analytics.interpol_r import interpolate_rate_curve
 from derivpricing.marketdata.rates import fetch_treasury_yield_curve
 
+from . import session
 from .yahoo_trace import watch
 
 router = APIRouter()
 NY = ZoneInfo("America/New_York")
-workers = ThreadPoolExecutor(max_workers=2)
+workers = ThreadPoolExecutor(max_workers=1, initializer=session.initialize)
 guard = Lock()
 jobs = {}
 curve_lock = Lock()
@@ -133,13 +134,63 @@ def calibrate(rows):
         logbook.warning("Incomplete SVI fit. Observations remain available.", exc_info=True)
 
 
+def surface_ready(rows):
+    """Match the minimum overlap and point count required by the hosted plot."""
+    by_day = {}
+    for row in rows:
+        if row["fit"] is not None:
+            by_day.setdefault(row["days"], []).append(row["log_moneyness"])
+    slices = [points for points in by_day.values() if len(points) >= 5]
+    return len(slices) >= 2 and max(map(min, slices)) < min(map(max, slices))
+
+
 def load(symbol, diagnostics=None):
+    diag = {} if diagnostics is None else diagnostics
+    diag["session_mode"] = "serialized-v1"
+    try:
+        result = snapshot(symbol, diag)
+    except Exception:
+        if not session.rejected(diag):
+            raise
+        result = None
+    reason = session.rejected(diag)
+    if reason and not diag.get("accepted"):
+        action = session.renew()
+        diag["recovery"] = {"initial": reason, "action": action}
+        if action == "renewed":
+            retry = {}
+            try:
+                refreshed = snapshot(symbol, retry)
+            except Exception:
+                diag["recovery"]["outcome"] = "snapshot_failed"
+                if result is None:
+                    raise
+            else:
+                diag.clear()
+                diag.update(
+                    retry,
+                    session_mode="serialized-v1",
+                    recovery={
+                        "initial": reason,
+                        "action": action,
+                        "outcome": "recovered" if refreshed["rows"] else "no_ivs",
+                    },
+                )
+                refreshed["diagnostics"] = diag
+                result = refreshed
+    if result is None:
+        raise ValueError("Market unavailable")
+    if session.rejected(diag) and not result["rows"]:
+        result["warnings"].insert(0, "Yahoo session rejected. Option prices and IVs unavailable.")
+    return result
+
+
+def snapshot(symbol, diag):
     stock = yf.Ticker(symbol)
     today = datetime.now(NY).date()
     warnings = []
     chains = {}
     meta = {}
-    diag = {} if diagnostics is None else diagnostics
     diag.update(version=yf.__version__, listing=[], expiries=0, chains={})
     counts = Counter()
     dates = ()
@@ -245,6 +296,7 @@ def load(symbol, diagnostics=None):
     diag["filters"] = dict(counts)
     diag["fitted"] = sum(x["fit"] is not None for x in rows)
     diag["accepted"] = len(rows)
+    diag["surface_ready"] = surface_ready(rows)
     if not rows:
         logbook.warning("Yahoo options %s %s", symbol, diag)
     return dict(

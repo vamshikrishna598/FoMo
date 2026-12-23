@@ -103,7 +103,7 @@ async function snapshot(ticker,force,id){
   const url='/market/'+ticker;
   const prev=cache.get(url);
   if(!force&&prev&&Date.now()-prev.saved<120000)return prev.value;
-  for(let i=0;i<65;i++){
+  for(let i=0;i<150;i++){
     if(id!==serial)return;
     const res=await fetch(url+(force&&!i?'?refresh=true':''),{cache:'no-store'});
     if(res.status===202){await new Promise(done=>setTimeout(done,1200));continue}

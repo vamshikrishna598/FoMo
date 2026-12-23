@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FoMo · Option feed check</title>
+<style>
+body{font:16px/1.5 system-ui;color:#10253d;background:#f1f6f9;margin:6vh auto;padding:0 18px;max-width:900px}
+section{overflow:auto;background:white;border:1px solid #d7e0e8;border-radius:12px;padding:16px}
+table{width:100%;text-align:left;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{padding:12px;border-bottom:1px solid #dee7ed}th{font-size:14px}a,.ok{color:#006b59}
+.bad{color:#a53616}button{background:#086e5f;color:white;border:none;border-radius:6px;padding:10px 15px;font:inherit;cursor:pointer}button:disabled{opacity:.55}
+</style>
+<a href="/">FoMo / Back to desk</a><h1>Option feed check</h1>
+<p>Each ticker needs usable option quotes and SVI fits at two or more expiries with overlapping strike ranges. A stock price alone cannot pass this check.</p>
+<section><table><thead><tr><th>Ticker</th><th>Listing</th><th>Usable IVs</th><th>SVI fits</th><th>Session</th><th>Result</th></tr></thead><tbody></tbody></table>
+<p id="summary" role="status"></p><button id="again">Check again</button></section>
+<p>Shared snapshots can be reused for 60 seconds. A failed check never substitutes historical volatility. The check verifies data availability only.</p>
+<script>
+const again=document.querySelector('#again'), summary=document.querySelector('#summary');
+async function check(symbol){
+ const row=document.querySelector('tbody').insertRow();
+ function paint(values){row.replaceChildren();for(const v of [symbol,...values])row.insertCell().textContent=v}
+ paint(['Waiting','—','—','—','Checking…']);
+ try{
+  const end=Date.now()+180000;
+  for(let i=0;Date.now()<end;i++){
+   const res=await fetch('/market/'+symbol+'?diagnostic=true'+(i?'':'&refresh=true'),{cache:'no-store',signal:AbortSignal.timeout(25000)});
+   if(res.status===202){await new Promise(resolve=>setTimeout(resolve,2500));continue}
+   if(!res.ok)throw Error('Server '+res.status);
+   const {diagnostics:d,snapshot_ready:ready}=await res.json();
+   const ev=d.listing?.at(-1)||{};
+   const pass=ready && d.accepted>0 && d.surface_ready;
+   const why=ev.reason||Object.values(d.chains||{}).flatMap(c=>c.requests).find(e=>e?.reason)?.reason;
+   const status=pass?'Ready':why||(!ready?'Snapshot failed':!d.accepted?'No IVs':'Surface incomplete');
+   paint([ev.http||ev.result||'—',d.accepted??0,d.fitted??0,d.recovery?.outcome||d.recovery?.action||'Standard',status]);
+   row.lastChild.className=pass?'ok':'bad';return pass;
+  }
+  throw Error('Timed out');
+ }catch(e){paint(['—','—','—','—',e.message]);return false}
+}
+async function run(){
+ again.disabled=true;document.querySelector('tbody').replaceChildren();summary.textContent='Checking the deployed service…';
+ const ok=(await Promise.all(['AMZN','NVDA','AAPL'].map(check))).filter(Boolean).length;
+ summary.textContent=ok+' of 3 ready · '+new Date().toLocaleString();again.disabled=false
+}
+again.onclick=run;run()
+</script></html>

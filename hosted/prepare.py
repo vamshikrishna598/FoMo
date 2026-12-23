@@ -43,6 +43,7 @@ def build():
         html + (HERE / "demo.html").read_text(encoding="utf8"), encoding="utf8"
     )
     shutil.copyfile(HERE / "demo.js", out / "demo.js")
+    shutil.copyfile(HERE / "market-check.html", out / "market-check.html")
 
 
 if __name__ == "__main__":

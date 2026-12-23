@@ -57,3 +57,22 @@ For a Yahoo 401 or 403, inspect the final listing event's `reason`. A recognized
 cookie or crumb error points to session validation. A feature access denial
 points to provider permissions. An unspecified or non-JSON response leaves
 the cause unresolved. These labels alone cannot establish IP blocking.
+
+## Verify a deployment
+
+Open the option feed check at `/market-check.html` on
+the running service. The page checks AMZN, NVDA and AAPL against the same
+snapshot jobs used by the desk. Ready requires accepted IVs and at least five
+fitted points per usable expiry with a common log-moneyness interval across
+at least two expiries. This tests availability, not fair value accuracy.
+The separate `/healthz` probe checks application assets independently of Yahoo.
+
+The hosted market worker serializes Yahoo requests because the library shares
+one session. A private temporary cache isolates each process. After a confirmed
+cookie or crumb rejection with no usable quotes, the worker discards the paired
+anonymous session and cached cookie, then makes one fresh snapshot attempt.
+Renewal has a 60-second cooldown across all symbols. There is no FoMo retry on
+a rate limit or access denial. The Render build pins yfinance 1.9.0 because
+renewal relies on its session internals. Review the integration before upgrading.
+A persistent rejection leaves IV unavailable. Check the provider's access
+and display permissions before making data available publicly.
