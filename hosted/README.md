@@ -41,3 +41,14 @@ The service uses one worker, one active calculation and 20,000 paths per simulat
 For model comparisons beyond the vanilla tree check or private CSV workflows, use [the local desk](../README.md#run-locally). Keep the local server on the loopback interface.
 
 For the optional browser smoke test, install Playwright in your development environment with `python -m pip install playwright` and `python -m playwright install chromium`. With the demo running, use `python -m hosted.smoke`. You can also pass the deployed site URL as the first argument.
+
+## Troubleshooting a blank volatility field
+
+Open `/market/AMZN?diagnostic=true` on the running service. Repeat the same request after a few seconds if it returns HTTP 202. The report shares the ticket's cached job and contains no raw response bodies, cookies or request URLs.
+
+- Check `listing` for the final Yahoo response seen by yfinance. An empty result with HTTP 200 is distinct from an authorization error or throttling. The desk retries a successful but empty listing once.
+- Compare the expiry count with each selected chain's calls, puts and accepted IVs. If the chain lacks an embedded quote, FoMo can use the matching recent USD stock mark.
+- Follow `filters` from raw contracts through strike and side selection, premium eligibility and IV inversion. Missing stages have zero observations. Compare `accepted` with `fitted` to isolate calibration issues.
+- The trace uses the per-ticker yfinance transport. If that private interface changes, HTTP details may be missing. The report includes the installed yfinance version.
+
+No historical volatility is substituted for missing implied volatility.

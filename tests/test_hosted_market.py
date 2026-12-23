@@ -62,3 +62,56 @@ def test_market_inputs_reach_models():
     assert abs(adjusted["tree"] - adjusted["price"]) < 0.01
     basket = client.get("/price?kind=basket&spot=120&spot_b=140").json()
     assert basket["stats"]["Basket spot"] == 130
+
+
+@pytest.mark.parametrize(
+    "status,payload,reason",
+    [
+        (401, {}, "unauthorized"),
+        (403, {}, "forbidden"),
+        (429, {}, "rate_limit"),
+        (200, {"optionChain": {"result": []}}, "empty_result"),
+        (
+            200,
+            {"finance": {"error": {"code": "Unauthorized", "description": "secret"}}},
+            "unauthorized",
+        ),
+        (200, {}, "invalid_schema"),
+    ],
+)
+def test_trace(status, payload, reason):
+    from hosted.yahoo_trace import watch
+
+    response = SimpleNamespace(status_code=status, json=lambda: payload)
+    client = SimpleNamespace(get=lambda **kw: response)
+    stock = SimpleNamespace(_data=client)
+    events = []
+    with watch(stock, events):
+        assert stock._data.get(url="private") is response
+    assert stock._data is client
+    assert events == [{"http": status, "result": reason}]
+
+
+def test_missing_embedded_quote(monkeypatch):
+    expiry = (datetime.now(market.NY).date() + timedelta(days=30)).isoformat()
+    meta = dict(
+        currency="USD",
+        symbol="NVDA",
+        regularMarketPrice=100,
+        regularMarketTime=datetime.now(timezone.utc),
+    )
+    calls = pd.DataFrame([dict(strike=101, bid=2, ask=2.1), dict(strike="bad")])
+    chain = SimpleNamespace(calls=calls, puts=None, underlying={})
+    stock = SimpleNamespace(
+        options=[expiry],
+        option_chain=lambda d: chain,
+        history=lambda **kw: None,
+        history_metadata=meta,
+    )
+    monkeypatch.setattr(market.yf, "Ticker", lambda s: stock)
+    monkeypatch.setattr(market, "treasury", lambda: pd.DataFrame(index=[pd.Timestamp.now()]))
+    monkeypatch.setattr(market, "interpolate_rate_curve", lambda t, d: (0.03,))
+    result = market.load("NVDA")
+    assert result["diagnostics"]["spot_source"] == "stock_history"
+    assert result["diagnostics"]["filters"] == dict(contracts=2, eligible=1, priced=1, ivs=1)
+    assert result["rows"][0]["basis"] == "Mid"

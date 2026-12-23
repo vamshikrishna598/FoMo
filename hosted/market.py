@@ -1,11 +1,12 @@
 """Shared, short-lived public quotes. Never substitute synthetic data on failure."""
 
 import logging
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timezone
 from math import exp, isfinite, log
 from threading import Lock
-from time import monotonic
+from time import monotonic, sleep
 from zoneinfo import ZoneInfo
 
 import pandas as pd
@@ -16,6 +17,8 @@ from fastapi.responses import JSONResponse
 from derivpricing.analytics.implied_vol import volEngine
 from derivpricing.analytics.interpol_r import interpolate_rate_curve
 from derivpricing.marketdata.rates import fetch_treasury_yield_curve
+
+from .yahoo_trace import watch
 
 router = APIRouter()
 NY = ZoneInfo("America/New_York")
@@ -45,16 +48,30 @@ def select_expiries(dates, today):
     return {d: choices[d] for d in sorted(days)}
 
 
-def extract(chain, days, expiry, spot, rate, q, now):
+def extract(chain, days, expiry, spot, rate, q, now, counts=None):
+    if counts is None:
+        counts = Counter()
     f = spot * exp((rate - q) * days / 365)
     rows = []
     for side, frame in [("put", chain.puts), ("call", chain.calls)]:
+        if frame is None:
+            continue
         for x in frame.itertuples():
-            k = float(x.strike)
+            counts["contracts"] += 1
+
+            def numeric(key):
+                try:
+                    value = float(getattr(x, key, None))
+                    return value if isfinite(value) else float("nan")
+                except (ValueError, TypeError):
+                    return float("nan")
+
+            k = numeric("strike")
             if not 0.75 * spot <= k <= 1.25 * spot or (k < f) != (side == "put"):
                 continue
-            bid, ask = float(x.bid), float(x.ask)
-            stamp = pd.Timestamp(x.lastTradeDate)
+            counts["eligible"] += 1
+            bid, ask, last = map(numeric, ("bid", "ask", "lastPrice"))
+            stamp = pd.to_datetime(getattr(x, "lastTradeDate", pd.NaT), utc=True, errors="coerce")
             stamp = None if pd.isna(stamp) else stamp.to_pydatetime().astimezone(timezone.utc)
             if 0 < bid <= ask and ask <= 1.6 * bid:
                 premium = (bid + ask) / 2
@@ -63,15 +80,22 @@ def extract(chain, days, expiry, spot, rate, q, now):
                 not (bid > 0 and ask > 0)
                 and stamp
                 and 0 <= (now - stamp).total_seconds() <= 4 * 86400
-                and float(x.lastPrice) > 0
+                and isfinite(last)
+                and last > 0
             ):
-                premium = float(x.lastPrice)
+                premium = last
                 basis = "Last trade"
             else:
                 continue
-            iv = volEngine.implied_volatility(spot, k, days / 365, side, premium, rate, q)
+            counts["priced"] += 1
+            try:
+                iv = volEngine.implied_volatility(spot, k, days / 365, side, premium, rate, q)
+            except (ValueError, ArithmeticError):
+                counts["solver_errors"] += 1
+                continue
             if iv is None or not 0.02 <= iv <= 2:
                 continue
+            counts["ivs"] += 1
             rows.append(
                 dict(
                     days=days,
@@ -109,24 +133,71 @@ def calibrate(rows):
         logbook.warning("Incomplete SVI fit. Observations remain available.", exc_info=True)
 
 
-def load(symbol):
+def load(symbol, diagnostics=None):
     stock = yf.Ticker(symbol)
     today = datetime.now(NY).date()
     warnings = []
     chains = {}
     meta = {}
+    diag = {} if diagnostics is None else diagnostics
+    diag.update(version=yf.__version__, listing=[], expiries=0, chains={})
+    counts = Counter()
+    dates = ()
     try:
-        for d, dt in select_expiries(stock.options, today).items():
+        with watch(stock, diag["listing"]):
+            dates = stock.options
+            if (
+                not dates
+                and diag["listing"]
+                and diag["listing"][-1]["result"] in ("ok", "empty_result")
+            ):
+                sleep(1)
+                dates = stock.options
+        diag["expiries"] = len(dates)
+        selected = select_expiries(dates, today)
+        if not selected:
+            warnings.append(
+                "No eligible Yahoo expiries." if dates else "No Yahoo expiries received."
+            )
+        for d, dt in selected.items():
+            event = {"requests": []}
+            diag["chains"][dt] = event
             try:
-                c = stock.option_chain(dt)
-                if c.underlying and c.underlying.get("regularMarketPrice"):
-                    if not meta:
-                        meta = c.underlying
+                with watch(stock, event["requests"]):
+                    c = stock.option_chain(dt)
+                quote = c.underlying or {}
+                if quote.get("symbol", symbol).upper() != symbol:
+                    event["status"] = "symbol_mismatch"
+                    continue
+                if (
+                    not meta
+                    and quote.get("regularMarketPrice")
+                    and quote.get("regularMarketTime")
+                    and quote.get("symbol")
+                    and quote.get("currency")
+                ):
+                    meta = quote
+                event["calls"] = 0 if c.calls is None else len(c.calls)
+                event["puts"] = 0 if c.puts is None else len(c.puts)
+                if event["calls"] + event["puts"]:
                     chains[d] = (dt, c)
+                    event["status"] = "received"
+                else:
+                    event["status"] = "empty"
             except Exception:
+                event["status"] = "chain_error"
                 warnings.append("Chain unavailable for " + dt)
+            if event["requests"] and event["requests"][-1]["result"] in (
+                "rate_limit",
+                "unauthorized",
+                "forbidden",
+            ):
+                break
     except Exception:
+        diag["listing_error"] = True
         warnings.append("Option listing unavailable.")
+    diag["spot_source"] = "chain" if meta else "stock_history"
+    logbook.info("Yahoo options %s %s", symbol, diag)
     if not meta:
         stock.history(period="5d", auto_adjust=False, timeout=7)
         meta = stock.history_metadata
@@ -158,8 +229,11 @@ def load(symbol):
     for d, (dt, c) in chains.items():
         if d in rates:
             try:
-                rows.extend(extract(c, d, dt, spot, rates[d], q, now))
+                accepted = extract(c, d, dt, spot, rates[d], q, now, counts)
+                rows.extend(accepted)
+                diag["chains"][dt]["ivs"] = len(accepted)
             except Exception:
+                diag["chains"][dt]["status"] = "processing_error"
                 warnings.append("Invalid chain for " + dt)
     if any(x["basis"] == "Last trade" for x in rows):
         warnings.append(
@@ -168,7 +242,13 @@ def load(symbol):
     if not rows:
         warnings.append("No usable option IVs. Volatility must be entered manually.")
     calibrate(rows)
+    diag["filters"] = dict(counts)
+    diag["fitted"] = sum(x["fit"] is not None for x in rows)
+    diag["accepted"] = len(rows)
+    if not rows:
+        logbook.warning("Yahoo options %s %s", symbol, diag)
     return dict(
+        diagnostics=diag,
         symbol=symbol,
         spot=spot,
         asof=stamp.isoformat(),
@@ -182,7 +262,7 @@ def load(symbol):
 
 
 @router.get("/market/{symbol}")
-def market(symbol: str, refresh: bool = False):
+def market(symbol: str, refresh: bool = False, diagnostic: bool = False):
     import re
 
     symbol = symbol.upper()
@@ -190,23 +270,29 @@ def market(symbol: str, refresh: bool = False):
         raise HTTPException(422, "Use a US stock symbol such as NVDA.")
     with guard:
         now = monotonic()
-        for key, (started, job) in list(jobs.items()):
+        for key, (started, job, _) in list(jobs.items()):
             if job.done() and now - started > 300:
                 del jobs[key]
         if symbol in jobs:
-            started, job = jobs[symbol]
+            started, job, _ = jobs[symbol]
             if job.done() and now - started >= 60 and (refresh or job.exception()):
                 del jobs[symbol]
         if symbol not in jobs:
-            if sum(not job.done() for _, job in jobs.values()) >= 4:
+            if sum(not job.done() for _, job, _ in jobs.values()) >= 4:
                 raise HTTPException(429, "Market feed busy. Please retry shortly.")
             if len(jobs) >= 32:
-                del jobs[next(k for k, (_, j) in jobs.items() if j.done())]
-            jobs[symbol] = (now, workers.submit(load, symbol))
-        job = jobs[symbol][1]
+                del jobs[next(k for k, (_, j, _) in jobs.items() if j.done())]
+            trace = {}
+            jobs[symbol] = (now, workers.submit(load, symbol, trace), trace)
+        _, job, trace = jobs[symbol]
     if not job.done():
         return JSONResponse(
             {"pending": True}, status_code=202, headers={"Cache-Control": "no-store"}
+        )
+    if diagnostic:
+        return JSONResponse(
+            {"symbol": symbol, "snapshot_ready": not job.exception(), "diagnostics": trace},
+            headers={"Cache-Control": "no-store"},
         )
     if job.exception():
         raise HTTPException(
