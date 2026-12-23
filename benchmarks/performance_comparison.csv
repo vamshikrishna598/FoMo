@@ -1,0 +1,5 @@
+operation,input_size,implementation,original_ms,optimized_ms,speedup,memory_before,memory_after,numerical_error,validation_status
+iv_inversion,500 quotes,vectorized/batched,31.714799988549203,0.7848999812267721,40.40616734246833,181046,171558,2.892130979148533e-13,PASS
+iv_inversion,1000 quotes,vectorized/batched,58.03699998068623,1.1799999920185655,49.183898621393475,200616,335658,2.901012763345534e-13,PASS
+portfolio_grouping,500 repeated trades,vectorized/batched,1.5223000082187355,1.179100014269352,1.2910694511033933,11251,11299,0.0,PASS
+portfolio_scenario,500 trades; 4 factors,scalar fast path + grouped positions,12.831350017222576,5.484549998072907,2.3395447250423635,,,0.0,PASS

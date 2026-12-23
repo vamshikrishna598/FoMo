@@ -1,0 +1,3 @@
+trade_id,instrument,ticker,side,quantity,multiplier,option_type,strike,days,engine,vol_model
+NVDA-C1,european,NVDA,long,2,100,call,265,30,bsm,svi
+NVDA-P1,european,NVDA,short,1,100,put,265,30,bsm,svi

@@ -1,0 +1,26 @@
+[
+  {
+    "operation": "portfolio_value_500_repeated_position",
+    "original_ms": 1.6379999869968742,
+    "optimized_ms": 0.883749991771765,
+    "speedup": 1.8534653490779323,
+    "exact_output": true,
+    "decision": "accepted"
+  },
+  {
+    "operation": "portfolio_scenario_500_scalar_copy_grouping",
+    "original_ms": 12.831350017222576,
+    "optimized_ms": 5.484549998072907,
+    "speedup": 2.3395447250423635,
+    "exact_output": true,
+    "decision": "accepted"
+  },
+  {
+    "operation": "autocallable_active_paths_100000",
+    "original_ms": 30.10784999059979,
+    "optimized_ms": 31.790449997060932,
+    "speedup": 0.9470721551089494,
+    "exact_output": true,
+    "decision": "rejected_regression"
+  }
+]

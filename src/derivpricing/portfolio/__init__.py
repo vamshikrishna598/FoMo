@@ -1,0 +1,66 @@
+"""Portfolio engine public API."""
+
+from .io import (
+    book_from_json,
+    book_to_json,
+    export_json,
+    export_trades_csv,
+    import_json,
+    import_portfolio_csv,
+    import_trades_csv,
+    portfolio_from_json,
+    portfolio_to_json,
+    trade_from_json,
+    trade_to_json,
+    trades_from_json,
+    trades_to_json,
+)
+from .models import Book, Portfolio, Position, Trade, TradeSide, TradeStatus
+from .registry import (
+    InstrumentRegistry,
+    InstrumentSpec,
+    build_instrument,
+    default_multiplier,
+    get_spec,
+    instrument_specs,
+    normalize_instrument,
+    registered_instruments,
+)
+from .storage import PortfolioStore, SQLitePortfolioStore, SQLiteStore
+from .valuation import FrozenMarketContext, PortfolioEngine, PortfolioValuation
+
+__all__ = [
+    "Book",
+    "FrozenMarketContext",
+    "InstrumentRegistry",
+    "InstrumentSpec",
+    "Portfolio",
+    "PortfolioEngine",
+    "PortfolioStore",
+    "PortfolioValuation",
+    "Position",
+    "SQLitePortfolioStore",
+    "SQLiteStore",
+    "Trade",
+    "TradeSide",
+    "TradeStatus",
+    "book_from_json",
+    "book_to_json",
+    "build_instrument",
+    "default_multiplier",
+    "export_json",
+    "export_trades_csv",
+    "get_spec",
+    "import_json",
+    "import_portfolio_csv",
+    "import_trades_csv",
+    "instrument_specs",
+    "normalize_instrument",
+    "portfolio_from_json",
+    "portfolio_to_json",
+    "registered_instruments",
+    "trade_from_json",
+    "trade_to_json",
+    "trades_from_json",
+    "trades_to_json",
+]

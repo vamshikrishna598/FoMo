@@ -1,0 +1,29 @@
+{
+  "archive_id": "phase2b-frozen-offline-v1",
+  "as_of": "2025-01-02",
+  "data_source": "deterministic-synthetic-offline",
+  "markets": {
+    "ALPHA": {
+      "dividend_yield": 0.01,
+      "rate_curve": {
+        "1M": 0.03,
+        "1Y": 0.03
+      },
+      "spot": 100.0,
+      "ticker": "ALPHA",
+      "volatility": 0.24
+    },
+    "BETA": {
+      "dividend_yield": 0.012,
+      "rate_curve": {
+        "1M": 0.03,
+        "1Y": 0.03
+      },
+      "spot": 112.5,
+      "ticker": "BETA",
+      "volatility": 0.26
+    }
+  },
+  "network_calls": 0,
+  "seed": 20260215
+}

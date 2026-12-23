@@ -1,0 +1,2 @@
+trade_id,instrument,ticker,quantity,side,multiplier,entry_price,currency,status,terms,pricing
+example-european,european,AMZN,1,long,100,9.30,USD,open,"{""strike"": 270, ""days"": 30, ""option_type"": ""call""}","{""engine"": ""bsm"", ""vol_model"": ""svi""}"

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FoMo · Front Office and Middle Office</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff3f7;color:#12283e;font:16px Arial,sans-serif;font-variant-numeric:tabular-nums}header,.night{background:#102339;color:white}header>div,main{max-width:1540px;margin:auto;padding:0 2.5%}header>div,.row,nav,.switch{display:flex;align-items:center;gap:14px}.row{justify-content:space-between;flex-wrap:wrap}header>div{gap:4%}b.logo{font:bold 23px Arial;letter-spacing:-1px;display:flex;gap:9px;align-items:center}nav{gap:24px;overflow:auto}button,select,input{font:inherit;color:inherit;border:1px solid #ced9e2;background:white;border-radius:6px;padding:9px 11px;min-width:0}button,select{cursor:pointer}button:hover{filter:brightness(.95)}button,select{font-size:14px;font-weight:600}button{white-space:nowrap}nav button{border:none;border-bottom:3px solid transparent;border-radius:0;background:none;color:#c1cede;padding:23px 0 20px;font-weight:500}nav button.on,nav button:hover{color:white;border-color:#5be8c0}.demo{margin-left:auto;color:#ffd396;font-size:13px;white-space:nowrap;border:1px solid #766249;padding:6px 10px;border-radius:5px}.title{margin:23px 0 18px}h1,h2,h3,p{margin:0}h1{font-size:28px;letter-spacing:-1px;margin-top:5px}h2{font-size:17px;letter-spacing:-.4px}h3{font-size:15px}small,.muted,label,footer{font-size:14px;color:#556b80}small,footer{font-size:13px}.green,.text{color:#007b68}.red{color:#b13e50}.text{background:none;padding:0;border:0}.primary{background:#007d69;color:white;border-color:#007d69}.secondary{background:#eef8f5;color:#007563;border-color:#b9dcd2}.layout{display:grid;grid-template-columns:324px minmax(0,1fr);gap:20px;align-items:start}aside,section{border:1px solid #dae2ea;border-radius:11px;padding:20px;background:white;box-shadow:0 2px 4px #12283e05;min-width:0}section{margin-bottom:15px}aside{display:grid;gap:12px}details{border-top:1px solid #e0e7ee;padding-top:12px}details:first-of-type{border-top:0;padding-top:0}details>summary{cursor:pointer;font-weight:700;list-style:none;color:#18354c;padding:2px 0 10px;display:flex;justify-content:space-between}details>summary:after{content:'⌄';color:#6e8395}details:not([open])>summary:after{content:'›'}details .grid{display:grid;gap:12px}.two{display:grid;grid-template-columns:1fr 1fr;gap:11px}.three{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.switch{background:#eaf0f5;padding:3px;border-radius:7px;gap:2px}.switch button{background:none;border:none;color:#55687b;padding:7px 10px;flex:1}.switch button.on{background:white;box-shadow:0 1px 4px #19355220;color:#007563}input,select{display:block;width:100%;margin-top:6px;color:#152d43;font-size:15px;padding:9px}select{appearance:none;background:white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cpath d='M3 6l5 5 5-5' fill='none' stroke='%23385364' stroke-width='1.7'/%3E%3C/svg%3E") no-repeat right 9px center;padding-right:29px}input:read-only{background:#eff9f6;color:#076e60;border-color:#cfe7df}input:focus,button:focus-visible,summary:focus-visible{outline:2px solid #23b698}.input-line{position:relative}.restore{position:absolute;right:4px;top:27px;padding:4px 6px;font-size:11px;background:#fff;color:#007563;border-color:#cfe1da}.metrics{display:grid;grid-template-columns:repeat(4,1fr);padding:18px 0}.metrics>div{padding:0 19px;min-width:0}.metrics>div+div{border-left:1px solid #dce4eb}.num{font-weight:bold;font-size:clamp(19px,1.8vw,28px);margin:7px 0 4px;letter-spacing:-.6px}.night{background:linear-gradient(110deg,#11273f,#0e2035);border:0;padding-bottom:14px}.night small{color:#b8cadd}.night .switch{background:#081a2c}.night button{color:#b8cadd}.night button.on{color:white;background:#30465f}.legend{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin:11px 0 4px;font-size:13px;color:#d1dfea}.legend span:before{content:'';display:inline-block;width:21px;vertical-align:middle;border-top:3px solid #55e5c2;margin-right:7px}.legend span+span:before{border-top:2px dashed #ffbc6e}.plot{position:relative}.plot > svg{display:block;width:100%;height:clamp(280px,32vh,420px);touch-action:pan-y}.tip{position:absolute;pointer-events:none;background:white;color:#11283d;box-shadow:0 4px 18px #0003;border-radius:6px;padding:10px;font-size:13px;line-height:1.7;top:10px}.greeks{grid-template-columns:repeat(5,1fr)}.greeks .num{font-size:19px}.greeks b{color:#008574;font:italic 19px Georgia;margin-right:4px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:14px;white-space:nowrap;margin-top:12px}td,th{text-align:right;padding:12px 10px;border-bottom:1px solid #e5ebf1}th{background:#f4f7fa;color:#566a7e;font-weight:500}td:first-child,th:first-child{text-align:left}.note{margin-top:12px;display:block;line-height:1.5;color:#687d8f}.warn-inline{color:#a86b00;cursor:help;border-bottom:1px dotted #a86b00}.warn-small{display:inline-flex;align-items:center;gap:5px;color:#956000;background:#fff5d9;border:1px solid #f2d98e;border-radius:5px;padding:4px 7px;font-size:12px}.warn-small summary{cursor:help}.badge{display:inline-block;border-radius:999px;padding:3px 7px;background:#e4f4ee;color:#006e5d;font-size:12px}.error{background:#ffedf0;border:1px solid #efb6c0;color:#8f293b;padding:14px;border-radius:8px;margin-bottom:12px}.loading{opacity:.65}.loading:after{content:'  …';animation:pulse 1s infinite}@keyframes pulse{50%{opacity:.2}}.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.kpi-stack{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.kpi-stack>div{border-left:3px solid #31c9a5;padding:5px 10px;background:#f8fbfd;border-radius:5px}.compare-table td.review{color:#b13e50}.compare-table td.ok{color:#007b68}.quote-card{border:1px solid #d6e3e9;background:#f7fbfc;padding:10px;border-radius:7px}.contract-symbol{font-family:monospace;color:#315268}.full{width:100%}[hidden]{display:none!important}
+@media(max-width:1100px){header>div{flex-wrap:wrap;padding-top:14px}nav{order:3;width:100%}nav button{padding:10px 0 14px}.layout{grid-template-columns:286px minmax(0,1fr);gap:12px}aside,section{padding:15px}.metrics>div{padding:0 9px}.greeks .num{font-size:16px}}
+@media(max-width:850px){.layout{display:flex;flex-direction:column}aside,article{width:100%}.metrics{grid-template-columns:1fr 1fr;row-gap:18px}.metrics>div:nth-child(odd){border:0}h1{font-size:24px}.title{margin:15px 0}.night{padding:12px}.two{gap:9px}.greeks>div:last-child{grid-column:1/-1}.kpi-stack{grid-template-columns:1fr 1fr}.legend{gap:10px}}
+.risk-full{width:100%;max-width:none;padding:0 2.5% 20px}.risk-full>.title{max-width:none}.risk-toolbar{margin-bottom:0}.risk-toolbar label{min-width:260px}.risk-toolbar .toolbar{align-items:end}.risk-context{display:grid;gap:3px;min-width:110px}.risk-context b{font-size:18px}.risk-full nav{display:flex;gap:18px;overflow:auto;padding:0 2px;background:#fff;border-left:1px solid #dae2ea;border-right:1px solid #dae2ea}.risk-full nav button{color:#607589;border-bottom-color:transparent;padding:15px 2px 13px}.risk-full nav button.on,.risk-full nav button:hover{color:#007563;border-color:#26b795}.risk-chart-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:15px}.risk-chart-grid section{margin-top:0}.risk-plot{width:100%;height:360px}.risk-metrics{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:15px}.risk-table td,.risk-table th{white-space:normal}.risk-factors{margin-top:15px;border:1px solid #eadfbc;background:#fffaf0;border-radius:9px}.risk-factors summary{color:#765500;padding:13px 16px}.risk-factors table{margin:0}.risk-badge{background:#fff1c8;color:#805800}.risk-unavailable{border-color:#e7ce8e;background:#fff9e9}.risk-empty{text-align:center;padding:48px}.risk-chart-grid .night .plot{height:360px}.pnl-full{width:100%;padding:0 2.5% 25px}.pnl-full nav{display:flex;background:#fff;gap:22px;border:1px solid #dae2ea;border-bottom:0;padding:0 16px}.pnl-full nav button{color:#607589;border:0;border-bottom:3px solid transparent;padding:15px 1px 12px}.pnl-full nav button.on{color:#007563;border-bottom-color:#25b894}.pnl-toolbar{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr 1fr auto;gap:9px;align-items:end}.pnl-toolbar label{font-size:12px}.pnl-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}.pnl-grid .metrics{margin:0}.pnl-plot{height:360px}.pnl-factor{display:inline-block;padding:3px 7px;margin:2px;border-radius:5px;background:#e7f5f1;color:#006b58;font-size:12px}.pnl-demo{background:#fff3d6;border-color:#ebcf82}.pnl-status{font-weight:700}.pnl-status.pass{color:#007b68}.pnl-status.review{color:#a86b00}.pnl-status.fail{color:#b13e50}.vc-full{width:100%;padding:0 2.5% 25px}.vc-full nav{display:flex;background:#fff;gap:20px;border:1px solid #dae2ea;border-bottom:0;padding:0 16px;overflow:auto}.vc-full nav button{color:#607589;border:0;border-bottom:3px solid transparent;padding:15px 1px 12px}.vc-full nav button.on{color:#007563;border-bottom-color:#25b894}.vc-toolbar{display:grid;grid-template-columns:1.6fr 1fr auto auto auto auto;gap:9px;align-items:end}.vc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}.vc-status{display:inline-block;padding:3px 7px;border-radius:999px;font-size:12px;font-weight:700}.vc-status.pass{background:#dff5ee;color:#006e5d}.vc-status.review{background:#fff1c8;color:#805800}.vc-status.fail{background:#ffedf0;color:#a12f43}.vc-status.unavailable{background:#edf0f4;color:#53687b}.vc-plot{height:340px}.vc-selected{background:#eefaf6!important}.vc-badge{display:inline-block;padding:3px 6px;border-radius:5px;background:#eef3f7;font-size:11px;color:#496177}.vc-import{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:end}
+@media(max-width:850px){.risk-chart-grid{grid-template-columns:1fr}.risk-full nav{gap:14px}.risk-metrics{grid-template-columns:1fr 1fr}.risk-toolbar label{min-width:100%;width:100%}.risk-plot{height:300px}}
+
+.layout aside{grid-template-columns:minmax(0,1fr)}
+.layout aside *{min-width:0}
+.layout aside :is(input,select,details,label,.grid,section){max-width:100%;box-sizing:border-box}
+.layout aside :is(.row,.two){flex-wrap:wrap}
+.layout aside :is(small,label,.badge){overflow-wrap:anywhere;white-space:normal}
+#dynamicProductFields{display:grid;gap:11px;grid-template-columns:minmax(0,1fr)}
+#productFields section{padding:12px}
+#volSubtabs button{color:#425972;background:transparent}
+#volSubtabs button:is(.on,:hover){color:#006953;background:#e0f6f1}
+.kpi-stack>div>*{display:block;overflow-wrap:anywhere}
+.compare-table :is(td,th){white-space:normal}
+.compare-table td:last-child{min-width:10em;max-width:22em;overflow-wrap:anywhere;text-align:left}
+.vc-plot.empty{display:grid;place-items:center;text-align:center;color:#bde9dd}
+#surfacePlot{height:clamp(420px,54vh,660px)}
+#surfacePlot .modebar-btn svg{height:1em;width:1em}
+#riskAnalytics{max-width:1480px;margin:auto}
+</style>
+<link rel="preload" href="/fonts/Inter_400Regular.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="/desk.css?v=611review">
+<header><div>
+<b class="logo"><svg width="34" height="29" viewBox="0 0 34 29"><path fill="#68f0cb" d="M0 27 13 2H34L31 8H17L7 27ZM12 27 20 12H29L26 18H24L19 27Z"/></svg>FoMo</b>
+<nav id="nav"></nav><div class="demo">Desk 6.11</div>
+</div></header>
+<main id="welcome">
+<section class="intro">
+<div><small>FoMo &nbsp; / &nbsp; Front Office and Middle Office</small>
+<h1>From option price to daily P&amp;L</h1>
+<p>Price a trade, inspect its volatility assumptions and explain what changed in a portfolio.</p></div>
+<svg viewBox="0 0 320 150" aria-hidden="true"><defs><linearGradient id="fade" x2="0" y2="1"><stop stop-color="#53e2bf" stop-opacity=".4"/><stop offset="1" stop-color="#53e2bf" stop-opacity="0"/></linearGradient></defs><path d="M0 35H320M0 75H320M0 115H320M80 0V150M160 0V150M240 0V150" stroke="#294259"/><path fill="url(#fade)" d="M0 124C157 124 157 124 310 13V150H0Z"/><path d="M0 124H160L310 13" stroke="#ffc377" fill="none" stroke-dasharray="5 6" stroke-width="2"/><path d="M0 124C157 124 157 124 310 13" fill="none" stroke="#61e7cb" stroke-width="3"/></svg>
+</section>
+<div class="starts">
+<section><small>01 &nbsp; / &nbsp; Price</small><h2>Equity derivatives</h2><p>Choose a product and enter the contract terms. Inspect payoff and sensitivities, then compare fair value with an independent mark.</p><button class="primary" onclick="state.tab=0;render()">Open pricing desk →</button></section>
+<section><small>02 &nbsp; / &nbsp; Inspect</small><h2>Volatility</h2><p>Follow the pricing ticker or enter another symbol. Compare quotes with the fit, then check skew and term structure.</p><button class="primary" onclick="state.tab=1;render()">Explore volatility →</button></section>
+<section><small>03 &nbsp; / &nbsp; Explain</small><h2>P&amp;L attribution</h2><p>Try a synthetic move, upload positions for a scenario or reconcile signed daily marks and cash flows.</p><button class="primary" onclick="state.tab=4;render()">Review P&amp;L →</button></section>
+</div>
+<section class="checks"><h2>Market data and price checks</h2>
+<div>
+<div><h3>Quote timing</h3><p>Stock and option data come from Yahoo Finance and may be delayed. The last trade time tells you when a contract traded. Bid and ask prices can change independently.</p></div>
+<div><h3>Pricing assumptions</h3><p>FoMo uses a U.S. Treasury curve as a discounting proxy. Check the dividend yield, expiry and volatility source before comparing prices.</p></div>
+<div><h3>Independent price check</h3><p>Match the strike, expiry, exercise style and units to a separate quote at the same time. A listed American option can carry an early exercise premium.</p></div>
+</div></section>
+</main>
+<main id="main" hidden>
+<div class="row title"><div><small>Equity derivatives &nbsp; / &nbsp; <span class="green" id="crumb">Vanilla</span></small><h1 id="title">European option</h1></div><div class="row"><button onclick="saveCsv()">↓ &nbsp; Export CSV</button><button onclick="addCurrentToPortfolio()">+ &nbsp; Add to Portfolio</button><button class="primary" id="pinTrade" onclick="pinTrade()">Compare trade</button></div></div>
+<div class="layout">
+<aside>
+<div class="row"><h2>Trade ticket</h2><button class="text" onclick="resetDesk()">↺ &nbsp; Reset</button></div>
+<label>Instrument<select id="instrument"></select></label>
+<div id="productFields" hidden></div>
+<details open><summary>Contract Details</summary><div class="grid">
+<label>Contract source<div id="contractMode"></div></label>
+<div class="two"><label>Underlying<input id="symbol" list="tickers" maxlength="12" autocomplete="off"></label><label>Option side<div id="kind"></div></label></div>
+<datalist id="tickers"></datalist>
+<label>Position<div id="side"></div></label>
+<div class="two"><label>Expiration date<select id="expiry"><option>Loading expiries…</option></select><input id="customExpiry" type="date" hidden></label><label>Days to expiry<input id="days" type="number" min="1" max="3650"></label></div>
+<div class="two"><label>Strike ($)<select id="listedStrike"><option>Loading strikes…</option></select><input id="strike" type="number" min=".01" step="any"></label><label>Contract symbol<div class="quote-card contract-symbol" id="contractSymbol">Unavailable</div></label></div>
+<div id="marketQuote" class="quote-card">Listed quote unavailable</div>
+<div class="three"><label>Entry ($)<input id="entry" type="number" min="0" step="any"></label><label>Contracts<input id="contracts" type="number" min="1" value="1"></label><label>Multiplier<input id="multiplier" type="number" min="1" value="100"></label></div>
+<button class="secondary full" id="resetEntry">Reset entry to midpoint / model</button>
+</div></details>
+<details open><summary>Market Inputs</summary><div class="grid">
+<label>Data source<div id="marketMode"></div></label>
+<div class="two">
+<div class="input-line"><label>Spot ($)<input id="spot" type="number" step="any"></label><button class="restore" data-restore="spot">Use market</button></div>
+<div class="input-line"><label>IV (%)<input id="vol" type="number" step="any"></label><button class="restore" data-restore="vol">Use market</button></div>
+<div class="input-line"><label>Rate (%)<input id="rate" type="number" step="any"></label><button class="restore" data-restore="rate">Use market</button></div>
+<div class="input-line"><label>Dividend (%)<input id="dividend_yield" type="number" step="any"></label><button class="restore" data-restore="dividend_yield">Use market</button></div>
+</div>
+<div class="kpi-stack"><div><small>Forward</small><b id="forward">—</b></div><div><small>Discount factor</small><b id="discount">—</b></div><div><small>Source</small><b id="marketSource">—</b></div></div>
+<button onclick="requestMarket(true)" id="refresh" class="full">Refresh Market Data</button>
+</div></details>
+<details><summary>Pricing Configuration</summary><div class="grid">
+<label>Automatic model selection<select id="selectionMode"><option value="quick">Quick</option><option value="standard" selected>Standard</option><option value="validation">Validation</option><option value="manual">Manual selection</option></select></label>
+<label>Pricing engine<select id="engine"></select></label>
+<label>Volatility model<select id="volModel"></select></label>
+<small id="compatibility" class="note"></small>
+</div></details>
+<details><summary>Numerical settings</summary><div class="grid">
+<div class="two"><label>Paths<input id="paths" type="number" min="100" value="100000"></label><label>Seed<input id="seed" type="number" min="0" value="42"></label></div>
+<div class="two"><label>Binomial steps<input id="steps" type="number" min="10" value="1000"></label><label>Time steps<input id="timeSteps" type="number" min="10" value="400"></label></div>
+<div class="two"><label>Space steps<input id="spaceSteps" type="number" min="20" value="800"></label><label>Steps / day<input id="stepsPerDay" type="number" min="1" value="1"></label></div>
+<label>Monte Carlo method<select id="mcMethod"><option value="regular">Regular</option><option value="antithetic">Antithetic variates</option><option value="control">Control variates</option></select></label>
+</div></details>
+<button class="primary full" id="reprice">Reprice</button>
+<small id="source" class="note">Snapshot pending</small>
+</aside>
+<article id="output" aria-live="polite"></article>
+</div>
+<footer class="row"><span>FoMo &nbsp; / &nbsp; Equity derivatives</span><span>Listed equity quotes are American-style reference quotes · Market quotes may be delayed · USD</span></footer>
+</main>
+<main id="volatilityLab" hidden></main>
+<main id="riskAnalytics" class="risk-full" hidden></main>
+<main id="pnlAttribution" class="pnl-full" hidden></main>
+<main id="valuationControl" class="vc-full" hidden></main>
+<script src="/vendor/plotly.min.js"></script><script src="common.js?v=611review"></script><script src="products.js?v=611review"></script><script src="volatility_lab.js?v=611review"></script><script src="risk.js?v=611review"></script><script src="pnl.js?v=611review"></script><script src="valuation_control.js?v=611review"></script><script src="european.js?v=611review"></script>
+</html>

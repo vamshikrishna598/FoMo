@@ -1,0 +1,374 @@
+[
+  {
+    "currency": "USD",
+    "entry_price": null,
+    "instrument": "european",
+    "metadata": {},
+    "multiplier": 100.0,
+    "portfolio_id": null,
+    "pricing": {
+      "dividend_yield": 0.01,
+      "engine": "bsm",
+      "rate": 0.03,
+      "seed": 20260215,
+      "vol": 0.24,
+      "vol_model": "manual"
+    },
+    "quantity": 2.0,
+    "side": "long",
+    "status": "open",
+    "terms": {
+      "days": 90,
+      "option_type": "call",
+      "strike": 100.0
+    },
+    "ticker": "ALPHA",
+    "tickers": [
+      "ALPHA"
+    ],
+    "trade_date": null,
+    "trade_id": "x-european"
+  },
+  {
+    "currency": "USD",
+    "entry_price": null,
+    "instrument": "american",
+    "metadata": {},
+    "multiplier": 100.0,
+    "portfolio_id": null,
+    "pricing": {
+      "dividend_yield": 0.01,
+      "engine": "binomial",
+      "rate": 0.03,
+      "seed": 20260215,
+      "steps": 240,
+      "vol": 0.24,
+      "vol_model": "manual"
+    },
+    "quantity": 1.5,
+    "side": "short",
+    "status": "open",
+    "terms": {
+      "days": 90,
+      "option_type": "put",
+      "strike": 100.0
+    },
+    "ticker": "ALPHA",
+    "tickers": [
+      "ALPHA"
+    ],
+    "trade_date": null,
+    "trade_id": "x-american"
+  },
+  {
+    "currency": "USD",
+    "entry_price": null,
+    "instrument": "digital",
+    "metadata": {},
+    "multiplier": 100.0,
+    "portfolio_id": null,
+    "pricing": {
+      "dividend_yield": 0.01,
+      "engine": "bsm",
+      "rate": 0.03,
+      "seed": 20260215,
+      "vol": 0.24,
+      "vol_model": "manual"
+    },
+    "quantity": 3.0,
+    "side": "long",
+    "status": "open",
+    "terms": {
+      "days": 90,
+      "option_type": "call",
+      "payout": 1.0,
+      "payout_type": "cash",
+      "strike": 100.0
+    },
+    "ticker": "ALPHA",
+    "tickers": [
+      "ALPHA"
+    ],
+    "trade_date": null,
+    "trade_id": "x-digital"
+  },
+  {
+    "currency": "USD",
+    "entry_price": null,
+    "instrument": "asian",
+    "metadata": {},
+    "multiplier": 100.0,
+    "portfolio_id": null,
+    "pricing": {
+      "dividend_yield": 0.01,
+      "paths": 4096,
+      "rate": 0.03,
+      "seed": 20260215,
+      "vol": 0.24,
+      "vol_model": "manual"
+    },
+    "quantity": 2.0,
+    "side": "long",
+    "status": "open",
+    "terms": {
+      "average": "geometric",
+      "days": 90,
+      "fixing_days": [
+        30,
+        60,
+        90
+      ],
+      "option_type": "call",
+      "strike": 100.0
+    },
+    "ticker": "ALPHA",
+    "tickers": [
+      "ALPHA"
+    ],
+    "trade_date": null,
+    "trade_id": "x-asian"
+  },
+  {
+    "currency": "USD",
+    "entry_price": null,
+    "instrument": "barrier",
+    "metadata": {},
+    "multiplier": 100.0,
+    "portfolio_id": null,
+    "pricing": {
+      "dividend_yield": 0.01,
+      "engine": "analytic",
+      "rate": 0.03,
+      "seed": 20260215,
+      "vol": 0.24,
+      "vol_model": "manual"
+    },
+    "quantity": 1.0,
+    "side": "long",
+    "status": "open",
+    "terms": {
+      "barrier": 80.0,
+      "barrier_type": "down_out",
+      "days": 90,
+      "option_type": "call",
+      "strike": 100.0
+    },
+    "ticker": "ALPHA",
+    "tickers": [
+      "ALPHA"
+    ],
+    "trade_date": null,
+    "trade_id": "x-barrier"
+  },
+  {
+    "currency": "USD",
+    "entry_price": null,
+    "instrument": "lookback",
+    "metadata": {},
+    "multiplier": 100.0,
+    "portfolio_id": null,
+    "pricing": {
+      "dividend_yield": 0.01,
+      "engine": "analytic",
+      "rate": 0.03,
+      "seed": 20260215,
+      "vol": 0.24,
+      "vol_model": "manual"
+    },
+    "quantity": 1.0,
+    "side": "long",
+    "status": "open",
+    "terms": {
+      "days": 90,
+      "historical_extreme": null,
+      "option_type": "call",
+      "strike": 100.0
+    },
+    "ticker": "ALPHA",
+    "tickers": [
+      "ALPHA"
+    ],
+    "trade_date": null,
+    "trade_id": "x-lookback"
+  },
+  {
+    "currency": "USD",
+    "entry_price": null,
+    "instrument": "basket",
+    "metadata": {},
+    "multiplier": 100.0,
+    "portfolio_id": null,
+    "pricing": {
+      "correlation": [
+        [
+          1.0,
+          0.35
+        ],
+        [
+          0.35,
+          1.0
+        ]
+      ],
+      "dividend_yield": [
+        0.01,
+        0.012
+      ],
+      "paths": 4096,
+      "rate": 0.03,
+      "seed": 20260215,
+      "vol_model": "manual",
+      "vols": [
+        0.24,
+        0.26
+      ]
+    },
+    "quantity": 1.0,
+    "side": "long",
+    "status": "open",
+    "terms": {
+      "average": "geometric",
+      "days": 90,
+      "option_type": "call",
+      "strike": 106.25,
+      "weights": [
+        0.5,
+        0.5
+      ]
+    },
+    "ticker": null,
+    "tickers": [
+      "ALPHA",
+      "BETA"
+    ],
+    "trade_date": null,
+    "trade_id": "x-basket"
+  },
+  {
+    "currency": "USD",
+    "entry_price": null,
+    "instrument": "variance_swap",
+    "metadata": {},
+    "multiplier": 1.0,
+    "portfolio_id": null,
+    "pricing": {
+      "dividend_yield": 0.01,
+      "engine": "fair_variance",
+      "rate": 0.03,
+      "seed": 20260215,
+      "vol": 0.24,
+      "vol_model": "manual"
+    },
+    "quantity": 1.0,
+    "side": "long",
+    "status": "open",
+    "terms": {
+      "annualization": 252.0,
+      "days": 365,
+      "notional": 1.0,
+      "observations": 252,
+      "strike_vol": 0.25
+    },
+    "ticker": "ALPHA",
+    "tickers": [
+      "ALPHA"
+    ],
+    "trade_date": null,
+    "trade_id": "x-variance"
+  },
+  {
+    "currency": "USD",
+    "entry_price": null,
+    "instrument": "autocallable",
+    "metadata": {},
+    "multiplier": 1.0,
+    "portfolio_id": null,
+    "pricing": {
+      "correlation": [
+        [
+          1.0,
+          0.35
+        ],
+        [
+          0.35,
+          1.0
+        ]
+      ],
+      "dividend_yield": [
+        0.01,
+        0.012
+      ],
+      "paths": 8192,
+      "rate": 0.03,
+      "seed": 20260215,
+      "vol_model": "manual",
+      "vols": [
+        0.24,
+        0.26
+      ]
+    },
+    "quantity": 1.0,
+    "side": "long",
+    "status": "open",
+    "terms": {
+      "call_barrier": [
+        1.0,
+        1.0
+      ],
+      "coupon": 0.01,
+      "coupon_barrier": 0.8,
+      "initial_spots": [
+        100.0,
+        112.5
+      ],
+      "knock_in": 0.6,
+      "memory": true,
+      "monitoring": "observation",
+      "notional": 1000.0,
+      "observation_days": [
+        91,
+        182,
+        365
+      ]
+    },
+    "ticker": null,
+    "tickers": [
+      "ALPHA",
+      "BETA"
+    ],
+    "trade_date": null,
+    "trade_id": "x-autocall"
+  },
+  {
+    "currency": "USD",
+    "entry_price": null,
+    "instrument": "convertible",
+    "metadata": {},
+    "multiplier": 1.0,
+    "portfolio_id": null,
+    "pricing": {
+      "dividend_yield": 0.01,
+      "rate": 0.03,
+      "seed": 20260215,
+      "spread": 0.025,
+      "steps": 160,
+      "vol": 0.24,
+      "vol_model": "manual"
+    },
+    "quantity": 2.0,
+    "side": "long",
+    "status": "open",
+    "terms": {
+      "conversion_ratio": 1.0,
+      "coupon_rate": 0.02,
+      "days": 365,
+      "face": 100.0,
+      "frequency": 2
+    },
+    "ticker": "ALPHA",
+    "tickers": [
+      "ALPHA"
+    ],
+    "trade_date": null,
+    "trade_id": "x-convertible"
+  }
+]
