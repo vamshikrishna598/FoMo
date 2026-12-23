@@ -1,0 +1,49 @@
+name: FoMo end-of-day snapshots
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '47 9,12,18 * * 1-5'
+      timezone: America/New_York
+  push:
+    branches: [main]
+    paths: ['.github/workflows/eod.yml']
+permissions:
+  contents: write
+concurrency:
+  group: eod-publication
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: deploy/render
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install ".[ui]" "exchange-calendars==4.13.4"
+      - uses: actions/checkout@v4
+        with:
+          ref: market-data
+          path: published
+      - name: Build and validate the latest historical session
+        run: |
+          cp published/snapshot.json snapshot.json
+          python -m hosted.eod
+          python -c "import json; from hosted.feed import validate; validate(json.load(open('snapshot.json')))"
+          cp snapshot.json published/snapshot.json
+      - name: Publish only a complete update
+        working-directory: published
+        run: |
+          if git diff --quiet -- snapshot.json; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add snapshot.json
+          git commit -m "Update EOD snapshot for $(python -c 'import json; print(json.load(open("snapshot.json"))["date"])')"
+          git push origin HEAD:refs/heads/market-data
