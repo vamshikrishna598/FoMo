@@ -10,9 +10,9 @@ td,th{padding:12px;border-bottom:1px solid #dee7ed}th{font-size:14px}a,.ok{color
 </style>
 <a href="/">FoMo / Back to desk</a><h1>Option feed check</h1>
 <p>Each ticker needs usable option quotes and SVI fits at two or more expiries with overlapping strike ranges. A stock price alone cannot pass this check.</p>
-<section><table><thead><tr><th>Ticker</th><th>Listing</th><th>Usable IVs</th><th>SVI fits</th><th>Session</th><th>Result</th></tr></thead><tbody></tbody></table>
+<section><table><thead><tr><th>Ticker</th><th>As of</th><th>Usable IVs</th><th>SVI fits</th><th>Source</th><th>Result</th></tr></thead><tbody></tbody></table>
 <p id="summary" role="status"></p><button id="again">Check again</button></section>
-<p>Shared snapshots can be reused for 60 seconds. A failed check never substitutes historical volatility. The check verifies data availability only.</p>
+<p>Shared snapshots can be reused for five minutes. A failed check never substitutes historical volatility. The check verifies data availability only.</p>
 <script>
 const again=document.querySelector('#again'), summary=document.querySelector('#summary');
 async function check(symbol){
@@ -25,12 +25,12 @@ async function check(symbol){
    const res=await fetch('/market/'+symbol+'?diagnostic=true'+(i?'':'&refresh=true'),{cache:'no-store',signal:AbortSignal.timeout(25000)});
    if(res.status===202){await new Promise(resolve=>setTimeout(resolve,2500));continue}
    if(!res.ok)throw Error('Server '+res.status);
-   const {diagnostics:d,snapshot_ready:ready}=await res.json();
+   const {diagnostics:d,snapshot_ready:ready,date:resDate,refresh_failed:failed}=await res.json();
    const ev=d.listing?.at(-1)||{};
    const pass=ready && d.accepted>0 && d.surface_ready;
    const why=ev.reason||Object.values(d.chains||{}).flatMap(c=>c.requests).find(e=>e?.reason)?.reason;
    const status=pass?'Ready':why||(!ready?'Snapshot failed':!d.accepted?'No IVs':'Surface incomplete');
-   paint([ev.http||ev.result||'—',d.accepted??0,d.fitted??0,d.recovery?.outcome||d.recovery?.action||'Standard',status]);
+   paint([resDate,d.accepted??0,d.fitted??0,failed?'Saved copy':'DoltHub',status]);
    row.lastChild.className=pass?'ok':'bad';return pass;
   }
   throw Error('Timed out');

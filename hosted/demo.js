@@ -29,7 +29,7 @@ async function render(force=false){
   $('page').textContent=pages[state.tab];
   $('nav').innerHTML=[-1,0,1,4].map(i=>'<button class="'+(state.tab===i?'on':'')+'" onclick="state.tab='+i+';render()">'+pages[i]+'</button>').join('');
   $('source').replaceChildren();
-  $('label').textContent=state.tab===4||!marketMode?'Synthetic demo / USD':'Market snapshot / USD';
+  $('label').textContent=state.tab===4||!marketMode?'Synthetic demo / USD':'End-of-day snapshot / USD';
   try{
     if(state.tab===0||state.tab===1)return await startDesk(id,force);
     if(state.tab===4){
@@ -78,10 +78,10 @@ const rounded=x=>x==null?'':+x.toFixed(5);
 const twin=()=>kind==='basket'||kind==='autocallable';
 function showSource(){
   const two=state.tab===0&&twin();
-  $('source').innerHTML='<section><form class="inputs" id="search">'+
-    '<label>Ticker<input id="ticker" data-help="US stock symbol, e.g. NVDA" maxlength="8" required></label>'+
-    (two?'<label>Second ticker<input id="tickerB" data-help="Second stock, e.g. MSFT" maxlength="8" required></label>':'')+
-    '<button type="submit" class="primary">Load market</button><button type="button" id="demoMode">Use demo</button></form><p id="status" role="status"></p></section>';
+  $('source').innerHTML='<section><form class="inputs" id="search"><datalist id="names"><option>AMZN</option><option>NVDA</option><option>AAPL</option><option>MSFT</option><option>META</option><option>TSLA</option><option>SPY</option></datalist>'+
+    '<label>Ticker<input list="names" id="ticker" data-help="AMZN, NVDA, AAPL, MSFT, META, TSLA or SPY" maxlength="8" required></label>'+
+    (two?'<label>Second ticker<input list="names" id="tickerB" data-help="Second stock, e.g. MSFT" maxlength="8" required></label>':'')+
+    '<button type="submit" class="primary">Load snapshot</button><button type="button" id="demoMode">Use demo</button></form><p id="status" role="status"></p></section>';
   $('ticker').value=symbol;
   if(two)$('tickerB').value=second;
   $('demoMode').onclick=()=>{marketMode=false;render()};
@@ -89,7 +89,7 @@ function showSource(){
     ++serial;
     clearPlot();
     controls.replaceChildren();
-    $('status').textContent='Select Load market to retrieve the new quotes.';
+    $('status').textContent='Select Load snapshot to load the dated quotes.';
   };
   $('search').onsubmit=e=>{
     e.preventDefault();
@@ -116,10 +116,7 @@ async function snapshot(ticker,force,id){
   throw Error('Market request timed out. Retry to check the feed.');
 }
 function describe(m){
-  return m.symbol+' · '+usd(m.spot)+' as of '+new Date(m.asof).toLocaleString()+
-    ' · Yahoo Finance, regular session, possibly delayed · '+
-    (m.curve_date?'US Treasury curve '+m.curve_date+' · ':'')+
-    'Dividend yield '+percent(m.dividend)+' · Retrieved '+new Date(m.retrieved).toLocaleTimeString()+'. '+m.warnings.join(' ');
+  return m.symbol+' · '+usd(m.spot)+' · Close '+m.asof+' · DoltHub · US Treasury '+m.curve_date+' · '+m.warnings.join(' ');
 }
 async function startDesk(id,force){
   showSource();
@@ -131,8 +128,9 @@ async function startDesk(id,force){
     const loaded=await Promise.all([snapshot(symbol,force,id),two?snapshot(second,force,id):null]);
     if(id!==serial)return;
     [book,other]=loaded;
+    if(other&&book.asof!==other.asof)throw Error('Snapshot dates differ. Reload both stocks.');
     $('status').textContent=loaded.filter(Boolean).map(describe).join(' | ');
-  }else $('status').textContent='Demo mode · Synthetic data only. Select Load market to return to quotes.';
+  }else $('status').textContent='Demo mode · Synthetic data only. Select Load snapshot to return to quotes.';
   if(state.tab===0)return ticket();
   const rows=marketMode?book.rows:await data('surface.json');
   if(id!==serial)return;
@@ -248,9 +246,9 @@ function drawVol(rows){
     const fitted=rows.filter(x=>x.fit!=null);
     const rmse=Math.sqrt(fitted.reduce((a,x)=>a+(100*(x.iv_mid-x.fit))**2,0)/fitted.length);
     results.innerHTML=metrics([['Spot',usd(book.spot),book.symbol],['Expiries',days.length,'Listed options'],['Observed IVs',rows.length,'OTM calls and puts'],['SVI fit RMSE',fitted.length?fmt(rmse,3):'—','In-sample · vol points']]);
-    const label='Yahoo Finance · USD · European-equivalent IVs from listed contracts. Last trades can be stale. Rates are Treasury proxies.';
+    const label='DoltHub · '+book.asof+' · USD · European-equivalent IVs from out-of-the-money bid/ask midpoints. Rates are Treasury proxies.';
     if(volTab===0){
-      results.innerHTML+=table('Option chain · '+q[0].expiry,['Strike','Side','Premium','Basis','Last trade','IV','SVI'],q.map(x=>[usd(x.strike),x.option_type,premium(x.premium),x.basis,x.trade_time?new Date(x.trade_time).toLocaleString():'—',percent(x.iv_mid),percent(x.fit)]),label);
+      results.innerHTML+=table('Option chain · '+q[0].expiry,['Strike','Side','Bid','Ask','Mid','IV','SVI'],q.map(x=>[usd(x.strike),x.option_type,premium(x.bid),premium(x.ask),premium(x.premium),percent(x.iv_mid),percent(x.fit)]),label);
       return;
     }
     const term=volTab===2,surface=volTab===3;

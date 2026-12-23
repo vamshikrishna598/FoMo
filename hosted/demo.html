@@ -1,5 +1,5 @@
-<section><h2>Market data and assumptions</h2><p>Pricing and volatility share a Yahoo Finance snapshot. Regular-session stock prices and option quotes may be delayed. Treasury yields approximate discount rates. Demo mode and the ten P&amp;L scenarios use synthetic data.</p>
-<a href="https://github.com/vamshikrishna598/FoMo">Source code and local setup</a> · <a href="https://github.com/vamshikrishna598/FoMo/tree/v6.11/docs/equity">Pricing methods and validation</a></section>
+<section><h2>Market data and assumptions</h2><p>Pricing and volatility use dated closing snapshots for AMZN, NVDA, AAPL, MSFT, META, TSLA and SPY. Only selected strikes and expiries are available. Unsupported maturities require a manual volatility input. Treasury yields approximate discount rates. Demo mode and the ten P&amp;L scenarios use synthetic data.</p>
+<p>Data from post-no-preference on DoltHub · <a href="https://www.dolthub.com/repositories/post-no-preference/options">Options</a> · <a href="https://www.dolthub.com/repositories/post-no-preference/stocks">Stocks</a> · Filtered quotes and recalculated IVs by FoMo · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p><a href="https://github.com/vamshikrishna598/FoMo">Source code and local setup</a> · <a href="https://github.com/vamshikrishna598/FoMo/tree/v6.11/docs/equity">Pricing methods and validation</a></section>
 </main>
 <style>
 [hidden]{display:none!important}
@@ -19,7 +19,7 @@
 </style>
 <main id="desk" hidden>
 <small id="label"></small><h1 id="page"></h1>
-<div id="source"></div><div id="controls"></div><div id="results" aria-live="polite"></div>
+<small>Data from post-no-preference on DoltHub · <a href="https://www.dolthub.com/repositories/post-no-preference/options">Options</a> · <a href="https://www.dolthub.com/repositories/post-no-preference/stocks">Stocks</a> · Filtered quotes and recalculated IVs by FoMo · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></small><div id="source"></div><div id="controls"></div><div id="results" aria-live="polite"></div>
 </main>
 <script src="common.js"></script><script src="risk.js"></script><script src="pnl.js"></script>
-<script src="plotly.js"></script><script src="demo.js?v=session1"></script>
+<script src="plotly.js"></script><script src="demo.js?v=eod1"></script>

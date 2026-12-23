@@ -17,7 +17,7 @@ from derivpricing.instruments.equity import (
     VarianceSwap,
 )
 
-from .market import router
+from .feed import router
 
 PUBLIC = Path(__file__).with_name("public")
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
