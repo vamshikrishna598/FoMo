@@ -23,7 +23,13 @@ with sync_playwright() as p:
     try:
         t.goto(sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8000", timeout=120000)
         see("#nav button")
+        t.route("**/market/*", lambda r: r.fulfill(status=503, json={"detail": "Feed offline"}))
         click(".starts button >> nth=0")
+        see("#results .error")
+        assert "Feed offline" in t.locator("#results").inner_text()
+        assert not t.locator("#ticket, #plot").count()
+        t.unroute("**/market/*")
+        click("#demoMode")
         see("#plot .main-svg")
         for k in [
             "european",

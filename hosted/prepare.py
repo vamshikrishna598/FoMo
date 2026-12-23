@@ -1,4 +1,4 @@
-"""Build read-only assets from FoMo examples. No live market or user data."""
+"""Build read-only assets from FoMo examples. Online quotes are requested separately at runtime."""
 
 import json
 import shutil
@@ -26,11 +26,12 @@ def build():
     cases = [run_demo_case(i) for i in CASES]
     (out / "cases.json").write_text(json.dumps(cases, allow_nan=False))
     html = (STATIC / "index.html").read_text(encoding="utf8").split('<main id="main"')[0]
-    html = html.replace("Desk 6.11", "6.11 · Demo").replace(
+    html = html.replace("Desk 6.11", "6.11 · Market").replace(
         "compare fair value with an independent mark", "explore the model assumptions"
     )
     html = html.replace(
-        "Follow the pricing ticker or enter another symbol.", "Explore a synthetic option chain."
+        "Follow the pricing ticker or enter another symbol.",
+        "Inspect the selected stock’s option chain."
     ).replace(
         "Try a synthetic move, upload positions for a scenario or "
         "reconcile signed daily marks and cash flows.",

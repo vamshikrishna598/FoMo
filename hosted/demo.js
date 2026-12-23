@@ -20,7 +20,7 @@ function clearPlot(){
   for(const el of document.querySelectorAll('.js-plotly-plot'))Plotly.purge(el);
   results.replaceChildren();
 }
-async function render(){
+async function render(force=false){
   const id=++serial;
   clearPlot();
   controls.replaceChildren();
@@ -28,12 +28,10 @@ async function render(){
   $('desk').hidden=state.tab===-1;
   $('page').textContent=pages[state.tab];
   $('nav').innerHTML=[-1,0,1,4].map(i=>'<button class="'+(state.tab===i?'on':'')+'" onclick="state.tab='+i+';render()">'+pages[i]+'</button>').join('');
+  $('source').replaceChildren();
+  $('label').textContent=state.tab===4||!marketMode?'Synthetic demo / USD':'Market snapshot / USD';
   try{
-    if(state.tab===0)return ticket();
-    if(state.tab===1){
-      const rows=await data('surface.json');
-      if(id===serial)drawVol(rows);
-    }
+    if(state.tab===0||state.tab===1)return await startDesk(id,force);
     if(state.tab===4){
       const runs=await data('cases.json');
       if(id!==serial)return;
@@ -43,7 +41,12 @@ async function render(){
       $('scenario').onchange=change;
       change();
     }
-  }catch(e){if(id===serial)fail(e)}
+  }catch(e){if(id===serial){if($("status"))$("status").textContent="Market data unavailable. No demo values substituted.";fail(e);
+    if(twin()&&state.tab===0){
+      controls.innerHTML='<button id="singleStock">Return to European option</button>';
+      $('singleStock').onclick=()=>{kind='european';render()};
+    }
+  }}
 }
 function renderPnlWorkspace(){
   clearPlot();
@@ -52,6 +55,10 @@ function renderPnlWorkspace(){
   drawPnlChart();
 }
 const help={
+  dividend:'Annual dividend yield in percent.',
+  dividend_b:'Second stock annual dividend yield in percent.',
+  spot_b:'Second stock price in USD.',
+  vol_b:'Second stock annual volatility in percent.',
   spot:'Current stock price in USD, e.g. 100.',
   strike:'Exercise price in USD, e.g. 105.',
   days:'Calendar days remaining, e.g. 90.',
@@ -65,20 +72,130 @@ const help={
 function num(name,label,value,min,max,step='any'){
   return `<label>${label}<input data-help="${help[name]}" required type="number" name="${name}" min="${min}" max="${max}" step="${step}" value="${value}"></label>`;
 }
+let marketMode=true,symbol='AMZN',second='MSFT',book=null,other=null;
+const nearest=(xs,dist)=>xs.reduce((a,b)=>!a||dist(b)<dist(a)?b:a,null);
+const rounded=x=>x==null?'':+x.toFixed(5);
+const twin=()=>kind==='basket'||kind==='autocallable';
+function showSource(){
+  const two=state.tab===0&&twin();
+  $('source').innerHTML='<section><form class="inputs" id="search">'+
+    '<label>Ticker<input id="ticker" data-help="US stock symbol, e.g. NVDA" maxlength="8" required></label>'+
+    (two?'<label>Second ticker<input id="tickerB" data-help="Second stock, e.g. MSFT" maxlength="8" required></label>':'')+
+    '<button type="submit" class="primary">Load market</button><button type="button" id="demoMode">Use demo</button></form><p id="status" role="status"></p></section>';
+  $('ticker').value=symbol;
+  if(two)$('tickerB').value=second;
+  $('demoMode').onclick=()=>{marketMode=false;render()};
+  $('search').oninput=()=>{
+    ++serial;
+    clearPlot();
+    controls.replaceChildren();
+    $('status').textContent='Select Load market to retrieve the new quotes.';
+  };
+  $('search').onsubmit=e=>{
+    e.preventDefault();
+    symbol=$('ticker').value.trim().toUpperCase();
+    if(two)second=$('tickerB').value.trim().toUpperCase();
+    marketMode=true;render(true);
+  };
+}
+async function snapshot(ticker,force,id){
+  if(!/^[A-Z]{1,6}(-[A-Z])?$/.test(ticker))throw Error('Enter a US symbol such as NVDA.');
+  const url='/market/'+ticker;
+  const prev=cache.get(url);
+  if(!force&&prev&&Date.now()-prev.saved<120000)return prev.value;
+  for(let i=0;i<65;i++){
+    if(id!==serial)return;
+    const res=await fetch(url+(force&&!i?'?refresh=true':''),{cache:'no-store'});
+    if(res.status===202){await new Promise(done=>setTimeout(done,1200));continue}
+    if(!res.headers.get('content-type')?.includes('application/json'))throw Error('Market server unavailable. Retry shortly.');
+    const value=await res.json();
+    if(!res.ok)throw Error(ticker+' · '+value.detail);
+    cache.set(url,{saved:Date.now(),value});
+    return value;
+  }
+  throw Error('Market request timed out. Retry to check the feed.');
+}
+function describe(m){
+  return m.symbol+' · '+usd(m.spot)+' as of '+new Date(m.asof).toLocaleString()+
+    ' · Yahoo Finance, regular session, possibly delayed · '+
+    (m.curve_date?'US Treasury curve '+m.curve_date+' · ':'')+
+    'Dividend yield '+percent(m.dividend)+' · Retrieved '+new Date(m.retrieved).toLocaleTimeString()+'. '+m.warnings.join(' ');
+}
+async function startDesk(id,force){
+  showSource();
+  book=other=null;
+  if(marketMode){
+    $('status').textContent='Loading '+symbol+' spot, Treasury curve and listed options…';
+    const two=state.tab===0&&twin();
+    if(two&&symbol===second)throw Error('Choose two different stocks.');
+    const loaded=await Promise.all([snapshot(symbol,force,id),two?snapshot(second,force,id):null]);
+    if(id!==serial)return;
+    [book,other]=loaded;
+    $('status').textContent=loaded.filter(Boolean).map(describe).join(' | ');
+  }else $('status').textContent='Demo mode · Synthetic data only. Select Load market to return to quotes.';
+  if(state.tab===0)return ticket();
+  const rows=marketMode?book.rows:await data('surface.json');
+  if(id!==serial)return;
+  if(!rows.length)throw Error('No usable options for this ticker. A surface cannot be shown.');
+  if(!rows.some(x=>x.days===expiry))expiry=nearest(rows,x=>Math.abs(x.days-30)).days;
+  drawVol(rows);
+}
+function choose(m,days,strike){
+  if(!m)return null;
+  const date=nearest(m.rows,x=>Math.abs(x.days-days));
+  if(!date||Math.abs(date.days-days)>Math.max(10,days*.25))return null;
+  const q=nearest(m.rows.filter(x=>x.days===date.days),x=>Math.abs(x.strike-strike));
+  return q&&Math.abs(q.strike/strike-1)<.1?q:null;
+}
 function ticket(){
-  const multi=['basket','autocallable'].includes(kind),swap=kind==='variance',note=kind==='autocallable';
-  let html='<label>Product<select name="kind" id="kind" data-help="Choose a contract, e.g. European option.">'+options(kinds,kind)+'</select></label>';
-  if(!swap)html+=num('spot',multi?'Stock A ($)':'Spot ($)',100,20,500);
-  if(!swap&&!note)html+='<label>Side<select name="side" data-help="A call benefits from a rise. A put benefits from a fall."><option value="call">Call</option><option value="put" '+(kind==='american'?'selected':'')+'>Put</option></select></label>'+num('strike','Strike ($)',100,20,500)+num('days','Days to expiry',90,7,730,1);
-  html+=num('vol',multi?'Stock A IV (%)':'Volatility (%)',multi?20:swap?30:25,5,80)+num('rate','Rate (%)',4,0,12);
-  if(kind==='barrier')html+=num('barrier','Barrier ($)',90,1,499);
-  if(multi)html+=num('corr','Correlation',.5,-.95,.95);
+  const multi=twin(),swap=kind==='variance',note=kind==='autocallable';
+  const s=book?.spot??100,s2=other?.spot??100;
+  const ref=book?nearest(book.rows,x=>Math.abs(x.days-30)):null;
+  const days=note||swap?365:book?(ref?.days??30):90;
+  const row=choose(book,days,s),rowB=choose(other,days,s2);
+  const strike=multi?(s+s2)/2:row?.strike??s;
+  const iv=x=>x?rounded(100*(x.fit??x.iv_mid)):'';
+  const rate=book?book.rates[days]:.04;
+  let html='<label>Product<select name="kind" id="kind" data-help="Select an equity product.">'+options(kinds,kind)+'</select></label>';
+  if(!swap||book)html+=num('spot',multi?'Stock A ($)':'Spot ($)',s,.01,100000);
+  if(!swap&&!note)html+='<label>Side<select name="side" data-help="Call or put"><option value="call">Call</option><option value="put" '+(kind==='american'?'selected':'')+'>Put</option></select></label>'+num('strike','Strike ($)',rounded(strike),.01,100000)+num('days','Days to expiry',days,7,730,1);
+  html+=num('vol',multi?'Stock A IV (%)':'Volatility (%)',book?iv(row):multi?20:swap?30:25,2,200)+num('rate','Rate (%)',rate==null?'':rounded(rate*100),0,12);
+  if(book)html+=num('dividend','Dividend (%)',rounded(100*book.dividend),0,50);
+  if(kind==='barrier')html+=num('barrier','Barrier ($)',rounded(s*.9),.001,100000);
+  if(multi){
+    if(other)html+=num('spot_b','Stock B ($)',s2,.01,100000)+num('vol_b','Stock B IV (%)',iv(rowB),2,200)+num('dividend_b','B dividend (%)',rounded(other.dividend*100),0,50);
+    html+=num('corr','Assumed correlation',.5,-.95,.95);
+  }
   if(note)html+=num('coupon','Coupon (%)',2,0,10);
-  if(swap)html+=num('fixed','Strike vol (%)',25,5,80);
-  controls.innerHTML='<section><form id="ticket" class="inputs">'+html+'<button class="primary" type="submit">Reprice</button></form></section>';
-  $('kind').onchange=()=>{kind=$('kind').value;ticket()};
-  $('ticket').onsubmit=e=>{e.preventDefault();priceTicket()};
-  priceTicket();
+  if(swap)html+=num('fixed','Contract strike vol (%)',25,2,200);
+  controls.innerHTML='<section><form id="ticket" class="inputs">'+html+'<button class="primary" type="submit">Reprice</button></form><small id="basis"></small></section>';
+  const form=$('ticket'),fields=form.elements;
+  $('kind').onchange=()=>{kind=$('kind').value;render()};
+  form.onsubmit=e=>{e.preventDefault();priceTicket()};
+  function source(m,x){
+    return m.symbol+' · '+(x?((x.fit!=null?'SVI':'Observed IV')+' at '+usd(x.strike)+' · '+x.expiry+' · '+x.option_type+' '+x.basis+' '+premium(x.premium)+(x.basis==='Last trade'?' on '+new Date(x.trade_time).toLocaleDateString():'')):'No nearby IV. Enter volatility manually.');
+  }
+  function update(a,b){
+    $('basis').textContent=book?source(book,a)+(other?' | '+source(other,b):'')+' · Rates use a Treasury yield proxy. Editable inputs are assumptions.':'Synthetic example';
+  }
+  update(row,rowB);
+  form.oninput=e=>{
+    if(e.target.name==='kind')return;
+    ++serial;clearPlot();
+    results.textContent='Inputs changed. Select Reprice to update.';
+    if(!book)return;
+    if(['days','strike'].includes(e.target.name)){
+      const d=+fields.days.value,k=+fields.strike.value;
+      const a=choose(book,d,multi?s:k),b=choose(other,d,s2);
+      fields.vol.value=iv(a);
+      if(other)fields.vol_b.value=iv(b);
+      const tenor=nearest(Object.keys(book.rates),t=>Math.abs(+t-d));
+      fields.rate.value=tenor?rounded(100*book.rates[tenor]):'';
+      update(a,b);
+    }else $('basis').textContent='Edited scenario · Review all inputs before repricing. Volatility and rate stay fixed unless the strike or tenor changes.';
+  };
+  if(form.checkValidity())priceTicket();
+  else results.textContent='Market inputs incomplete. Fill the blank fields to reprice.';
 }
 function chartBox(title,note){
   return '<section class="night"><h2>'+title+'</h2><div id="plot"></div><small>'+note+'</small></section>';
@@ -102,7 +219,7 @@ async function priceTicket(){
     if(!response.ok)throw Error(typeof p.detail==='string'?p.detail:'Check the input ranges.');
     const note=kind==='autocallable',swap=kind==='variance',basket=kind==='basket';
     const info={european:'European exercise. The smooth curve holds volatility and time to expiry fixed.',american:'Early exercise allowed. The chart shows the payoff if held to expiry.',barrier:'Continuous monitoring. The curve assumes no earlier breach. A barrier touch cancels the option.',digital:'Pays $1 if the option ends strictly in the money.',basket:'Equal weights. Stock B is $100 with 30% IV. 20,000 paths with a geometric control.',autocallable:'$1,000 note. Initial fixings $100 each. Stock B is $100 with 30% IV. Worst-of memory coupons at 80%, call at 100%, maturity protection at 60%. 20,000 paths.',variance:'One year, 252 observations. Settlement uses realized variance. Fair value uses a synthetic flat volatility strip.'};
-    results.innerHTML=metrics([['Fair value',premium(p.price),p.model,'green'],...Object.entries(p.stats).map(([k,v])=>[k,fmt(v,4),''])])+chartBox(note?'Redemption probability':swap?'Settlement at maturity':'Payoff at expiry',info[kind]+' Zero dividends. Values exclude premiums.');
+    results.innerHTML=metrics([['Fair value',premium(p.price),p.model,'green'],...Object.entries(p.stats).map(([k,v])=>[k,fmt(v,4),''])])+chartBox(note?'Redemption probability':swap?'Settlement at maturity':'Payoff at expiry',(book?info[kind].replace('Stock B is $100 with 30% IV. ','').replace('Initial fixings $100 each.','Initial fixings equal the two input spots.').replace('a synthetic flat volatility strip','a flat strip at the selected volatility'):info[kind]+' Zero dividends.')+' Values exclude premiums.');
     if(p.tree!=null){
       results.innerHTML+=table('Numerical check',['Method','Price per share','Gap to formula'],
         [['Black–Scholes–Merton',premium(p.price),'—'],['Binomial · 1,000 steps',premium(p.tree),usd(p.tree-p.price,6)]],
@@ -123,10 +240,43 @@ function drawVol(rows){
   clearPlot();
   const days=[...new Set(rows.map(q=>q.days))],slice=d=>rows.filter(q=>q.days===d);
   controls.innerHTML='<nav>'+['Market overview','Smile & skew','Term structure','Volatility surface'].map((v,i)=>'<button class="'+(i===volTab?'on':'')+'" data-vol="'+i+'">'+v+'</button>').join('')+'</nav>'+
-    (volTab<=1?'<section class="inputs"><label>Expiry<select id="expiry" data-help="Choose a synthetic expiry, e.g. 90 days.">'+days.map(d=>'<option '+(expiry===d?'selected':'')+' value="'+d+'">'+d+' days</option>').join('')+'</select></label></section>':'');
+    (volTab<=1?'<section class="inputs"><label>Expiry<select id="expiry" data-help="Choose an expiry, e.g. 90 days.">'+days.map(d=>'<option '+(expiry===d?'selected':'')+' value="'+d+'">'+d+' days</option>').join('')+'</select></label></section>':'');
   controls.querySelectorAll('button').forEach(b=>b.onclick=()=>{volTab=+b.dataset.vol;drawVol(rows)});
   if($('expiry'))$('expiry').onchange=()=>{expiry=+$('expiry').value;drawVol(rows)};
-  const q=slice(expiry),atm=days.map(d=>slice(d).find(r=>r.log_moneyness===0)),held=rows.filter(r=>r.held_out);
+  const q=slice(expiry);
+  if(book){
+    const fitted=rows.filter(x=>x.fit!=null);
+    const rmse=Math.sqrt(fitted.reduce((a,x)=>a+(100*(x.iv_mid-x.fit))**2,0)/fitted.length);
+    results.innerHTML=metrics([['Spot',usd(book.spot),book.symbol],['Expiries',days.length,'Listed options'],['Observed IVs',rows.length,'OTM calls and puts'],['SVI fit RMSE',fitted.length?fmt(rmse,3):'—','In-sample · vol points']]);
+    const label='Yahoo Finance · USD · European-equivalent IVs from listed contracts. Last trades can be stale. Rates are Treasury proxies.';
+    if(volTab===0){
+      results.innerHTML+=table('Option chain · '+q[0].expiry,['Strike','Side','Premium','Basis','Last trade','IV','SVI'],q.map(x=>[usd(x.strike),x.option_type,premium(x.premium),x.basis,x.trade_time?new Date(x.trade_time).toLocaleString():'—',percent(x.iv_mid),percent(x.fit)]),label);
+      return;
+    }
+    const term=volTab===2,surface=volTab===3;
+    results.innerHTML+=chartBox(surface?'SVI volatility surface':term?'Nearest forward strikes':'Smile & skew · '+q[0].expiry,label);
+    if(surface){
+      const usable=days.map(d=>slice(d).filter(r=>r.fit!=null)).filter(a=>a.length>=5);
+      if(usable.length<2){$('plot').textContent='Two fitted expiries are needed.';return}
+      const left=Math.max(...usable.map(a=>a[0].log_moneyness)),right=Math.min(...usable.map(a=>a.at(-1).log_moneyness));
+      if(left>=right){$('plot').textContent='No overlapping strikes for the fitted expiries.';return}
+      const xs=Array.from({length:41},(_,i)=>left+(right-left)*i/40);
+      function at(a,x){
+        const j=a.findIndex(p=>p.log_moneyness>=x);
+        if(j<=0)return 100*(j===0?a[0]:a.at(-1)).fit;
+        const l=a[j-1],r=a[j];
+        return 100*(l.fit+(x-l.log_moneyness)*(r.fit-l.fit)/(r.log_moneyness-l.log_moneyness));
+      }
+      const axis=text=>({title:{text},gridcolor:'#486377'});
+      plot([{type:'surface',colorscale:'Viridis',x:xs,y:usable.map(a=>a[0].days),z:usable.map(a=>xs.map(x=>at(a,x))),colorbar:{title:{text:'IV %'}}}],'','',{scene:{xaxis:axis('Log(K/F)'),yaxis:axis('Days'),zaxis:axis('IV %')},margin:{t:0,b:10,l:5,r:5}});
+    }else{
+      const pts=term?days.map(d=>nearest(slice(d),x=>Math.abs(x.log_moneyness))):q;
+      const x=pts.map(r=>term?r.days:r.log_moneyness);
+      plot([trace(x,pts.map(r=>r.fit==null?null:100*r.fit),'SVI'),trace(x,pts.map(r=>100*r.iv_mid),'Observed','markers','#ffbd7a')],term?'Days to expiry':'Log(K/F)','IV (%)');
+    }
+    return;
+  }
+  const atm=days.map(d=>slice(d).find(r=>r.log_moneyness===0)),held=rows.filter(r=>r.held_out);
   results.innerHTML=metrics([['Spot','$100','Synthetic stock'],['Expiries',days.length,'30–180 days'],['Fitted quotes',rows.length-held.length,'SVI'],['Held-out RMSE',fmt(Math.sqrt(held.reduce((a,b)=>a+b.error_pts**2,0)/held.length),4),'Vol points · 60 quotes']]);
   if(volTab===0){
     results.innerHTML+=table('Option chain · '+expiry+' days',['Strike','Observed IV','SVI','Sample'],q.map(r=>[usd(r.strike),percent(r.iv_mid),percent(r.fit),r.held_out?'Held out':'Fit']),'Synthetic quotes · 3% rate · zero dividends');

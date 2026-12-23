@@ -1,4 +1,4 @@
-<section><h2>About this demo</h2><p>Prices use editable assumptions and zero dividends. The volatility and P&amp;L examples use separate synthetic datasets. No live quotes or portfolio uploads are enabled.</p>
+<section><h2>Market data and assumptions</h2><p>Pricing and volatility share a Yahoo Finance snapshot. Regular-session stock prices and option quotes may be delayed. Treasury yields approximate discount rates. Demo mode and the ten P&amp;L scenarios use synthetic data.</p>
 <a href="https://github.com/vamshikrishna598/FoMo">Source code and local setup</a> · <a href="https://github.com/vamshikrishna598/FoMo/tree/v6.11/docs/equity">Pricing methods and validation</a></section>
 </main>
 <style>
@@ -18,8 +18,8 @@
 @media(max-width:760px){.pnl-grid{grid-template-columns:1fr}#desk .metrics{grid-template-columns:1fr 1fr}#plot{height:320px}#desk .num{font-size:18px}}
 </style>
 <main id="desk" hidden>
-<small>Synthetic demo &nbsp; / &nbsp; USD</small><h1 id="page"></h1>
-<div id="controls"></div><div id="results" aria-live="polite"></div>
+<small id="label"></small><h1 id="page"></h1>
+<div id="source"></div><div id="controls"></div><div id="results" aria-live="polite"></div>
 </main>
 <script src="common.js"></script><script src="risk.js"></script><script src="pnl.js"></script>
-<script src="plotly.js"></script><script src="demo.js"></script>
+<script src="plotly.js"></script><script src="demo.js?v=market1"></script>

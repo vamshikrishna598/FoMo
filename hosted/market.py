@@ -1,0 +1,215 @@
+"""Shared, short-lived public quotes. Never substitute synthetic data on failure."""
+
+import logging
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date, datetime, timezone
+from math import exp, isfinite, log
+from threading import Lock
+from time import monotonic
+from zoneinfo import ZoneInfo
+
+import pandas as pd
+import yfinance as yf
+from fastapi import APIRouter, HTTPException
+from fastapi.responses import JSONResponse
+
+from derivpricing.analytics.implied_vol import volEngine
+from derivpricing.analytics.interpol_r import interpolate_rate_curve
+from derivpricing.marketdata.rates import fetch_treasury_yield_curve
+
+router = APIRouter()
+NY = ZoneInfo("America/New_York")
+workers = ThreadPoolExecutor(max_workers=2)
+guard = Lock()
+jobs = {}
+curve_lock = Lock()
+curve = None
+logbook = logging.getLogger(__name__)
+
+
+def treasury():
+    global curve
+    with curve_lock:
+        if curve is None or monotonic() - curve[0] > 3600:
+            table = fetch_treasury_yield_curve(10)
+            curve = (monotonic(), table)
+        return curve[1]
+
+
+def select_expiries(dates, today):
+    choices = {(date.fromisoformat(x) - today).days: x for x in dates}
+    valid = [d for d in choices if 7 <= d <= 730]
+    if not valid:
+        return {}
+    days = {min(valid, key=lambda d: abs(d - t)) for t in (30, 60, 90, 180, 365)}
+    return {d: choices[d] for d in sorted(days)}
+
+
+def extract(chain, days, expiry, spot, rate, q, now):
+    f = spot * exp((rate - q) * days / 365)
+    rows = []
+    for side, frame in [("put", chain.puts), ("call", chain.calls)]:
+        for x in frame.itertuples():
+            k = float(x.strike)
+            if not 0.75 * spot <= k <= 1.25 * spot or (k < f) != (side == "put"):
+                continue
+            bid, ask = float(x.bid), float(x.ask)
+            stamp = pd.Timestamp(x.lastTradeDate)
+            stamp = None if pd.isna(stamp) else stamp.to_pydatetime().astimezone(timezone.utc)
+            if 0 < bid <= ask and ask <= 1.6 * bid:
+                premium = (bid + ask) / 2
+                basis = "Mid"
+            elif (
+                not (bid > 0 and ask > 0)
+                and stamp
+                and 0 <= (now - stamp).total_seconds() <= 4 * 86400
+                and float(x.lastPrice) > 0
+            ):
+                premium = float(x.lastPrice)
+                basis = "Last trade"
+            else:
+                continue
+            iv = volEngine.implied_volatility(spot, k, days / 365, side, premium, rate, q)
+            if iv is None or not 0.02 <= iv <= 2:
+                continue
+            rows.append(
+                dict(
+                    days=days,
+                    expiry=expiry,
+                    strike=k,
+                    option_type=side,
+                    forward=f,
+                    log_moneyness=log(k / f),
+                    iv_mid=float(iv),
+                    rate=rate,
+                    total_variance=iv**2 * days / 365,
+                    basis=basis,
+                    premium=premium,
+                    trade_time=stamp.isoformat() if stamp else None,
+                    fit=None,
+                )
+            )
+    return sorted(rows, key=lambda x: x["strike"])
+
+
+def calibrate(rows):
+    if len(rows) < 5:
+        return
+    engine = volEngine.__new__(volEngine)
+    engine.vols_df = pd.DataFrame(rows)
+    try:
+        engine.calibrate_svi()
+        for x in rows:
+            if x["days"] in engine.svi_failures:
+                continue
+            v = engine.get_svi_iv(x["days"], x["strike"])
+            if v is not None and isfinite(v) and 0.02 <= v <= 2:
+                x["fit"] = float(v)
+    except Exception:
+        logbook.warning("Incomplete SVI fit. Observations remain available.", exc_info=True)
+
+
+def load(symbol):
+    stock = yf.Ticker(symbol)
+    today = datetime.now(NY).date()
+    warnings = []
+    chains = {}
+    meta = {}
+    try:
+        for d, dt in select_expiries(stock.options, today).items():
+            try:
+                c = stock.option_chain(dt)
+                if c.underlying and c.underlying.get("regularMarketPrice"):
+                    if not meta:
+                        meta = c.underlying
+                    chains[d] = (dt, c)
+            except Exception:
+                warnings.append("Chain unavailable for " + dt)
+    except Exception:
+        warnings.append("Option listing unavailable.")
+    if not meta:
+        stock.history(period="5d", auto_adjust=False, timeout=7)
+        meta = stock.history_metadata
+    if meta.get("currency") != "USD" or meta.get("symbol", "").upper() != symbol:
+        raise ValueError("No matching USD quote")
+    spot = float(meta["regularMarketPrice"])
+    stamp = meta["regularMarketTime"]
+    if isinstance(stamp, (float, int)):
+        stamp = datetime.fromtimestamp(stamp, timezone.utc)
+    stamp = stamp.astimezone(timezone.utc)
+    now = datetime.now(timezone.utc)
+    if not 0.01 <= spot <= 100000 or not -900 <= (now - stamp).total_seconds() <= 5 * 86400:
+        raise ValueError("No recent spot")
+    q = meta.get("trailingAnnualDividendYield")
+    if q is None or not 0 <= float(q) <= 0.5:
+        warnings.append("Dividend yield unavailable. Assuming zero.")
+        q = 0
+    q = float(q)
+    rates = {}
+    curve_date = None
+    rows = []
+    try:
+        table = treasury()
+        curve_date = str(table.index[-1].date())
+        for d in sorted({30, 90, 365, *chains}):
+            rates[d] = float(interpolate_rate_curve(table, d)[0])
+    except Exception:
+        warnings.append("Treasury curve unavailable. Enter an explicit rate and volatility.")
+    for d, (dt, c) in chains.items():
+        if d in rates:
+            try:
+                rows.extend(extract(c, d, dt, spot, rates[d], q, now))
+            except Exception:
+                warnings.append("Invalid chain for " + dt)
+    if any(x["basis"] == "Last trade" for x in rows):
+        warnings.append(
+            "Includes last trades up to four days old where two-sided quotes are missing."
+        )
+    if not rows:
+        warnings.append("No usable option IVs. Volatility must be entered manually.")
+    calibrate(rows)
+    return dict(
+        symbol=symbol,
+        spot=spot,
+        asof=stamp.isoformat(),
+        retrieved=now.isoformat(),
+        dividend=q,
+        rates=rates,
+        curve_date=curve_date,
+        rows=rows,
+        warnings=warnings,
+    )
+
+
+@router.get("/market/{symbol}")
+def market(symbol: str, refresh: bool = False):
+    import re
+
+    symbol = symbol.upper()
+    if not re.fullmatch(r"[A-Z]{1,6}(-[A-Z])?", symbol):
+        raise HTTPException(422, "Use a US stock symbol such as NVDA.")
+    with guard:
+        now = monotonic()
+        for key, (started, job) in list(jobs.items()):
+            if job.done() and now - started > 300:
+                del jobs[key]
+        if symbol in jobs:
+            started, job = jobs[symbol]
+            if job.done() and now - started >= 60 and (refresh or job.exception()):
+                del jobs[symbol]
+        if symbol not in jobs:
+            if sum(not job.done() for _, job in jobs.values()) >= 4:
+                raise HTTPException(429, "Market feed busy. Please retry shortly.")
+            if len(jobs) >= 32:
+                del jobs[next(k for k, (_, j) in jobs.items() if j.done())]
+            jobs[symbol] = (now, workers.submit(load, symbol))
+        job = jobs[symbol][1]
+    if not job.done():
+        return JSONResponse(
+            {"pending": True}, status_code=202, headers={"Cache-Control": "no-store"}
+        )
+    if job.exception():
+        raise HTTPException(
+            503, "No recent USD quote from Yahoo Finance. Check the ticker or retry."
+        )
+    return JSONResponse(job.result(), headers={"Cache-Control": "no-store"})
