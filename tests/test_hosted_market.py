@@ -89,7 +89,10 @@ def test_trace(status, payload, reason):
     with watch(stock, events):
         assert stock._data.get(url="private") is response
     assert stock._data is client
-    assert events == [{"http": status, "result": reason}]
+    expected = {"http": status, "result": reason}
+    if reason in ("unauthorized", "forbidden"):
+        expected["reason"] = "unspecified"
+    assert events == [expected]
 
 
 def test_missing_embedded_quote(monkeypatch):
@@ -115,3 +118,36 @@ def test_missing_embedded_quote(monkeypatch):
     assert result["diagnostics"]["spot_source"] == "stock_history"
     assert result["diagnostics"]["filters"] == dict(contracts=2, eligible=1, priced=1, ivs=1)
     assert result["rows"][0]["basis"] == "Mid"
+
+
+@pytest.mark.parametrize(
+    "description,expected",
+    [
+        ("Invalid Crumb", "invalid_crumb"),
+        ("Invalid Cookie", "invalid_cookie"),
+        ("User is unable to access this feature", "feature_access_denied"),
+        ("User is not logged in", "login_required"),
+        ("private", "unspecified"),
+    ],
+)
+def test_yahoo_redaction(description, expected):
+    from hosted.yahoo_trace import watch
+
+    payload = {
+        "finance": {"error": {"code": "Unauthorized", "description": description + " private"}}
+    }
+    response = SimpleNamespace(status_code=401, json=lambda: payload)
+    stock = SimpleNamespace(_data=SimpleNamespace(get=lambda **kw: response))
+    events = []
+    with watch(stock, events):
+        assert stock._data.get(url="private") is response
+    assert events == [dict(http=401, result="unauthorized", reason=expected)]
+
+
+def test_html_rejection():
+    from hosted.yahoo_trace import auth_reason
+
+    def invalid():
+        raise ValueError("private")
+
+    assert auth_reason(SimpleNamespace(json=invalid)) == "non_json"

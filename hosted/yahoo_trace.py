@@ -3,6 +3,34 @@
 from contextlib import contextmanager
 
 
+def auth_reason(response):
+    """Return a fixed label only. Yahoo may echo private values in errors."""
+    try:
+        body = response.json()
+    except (ValueError, TypeError):
+        return "non_json"
+    if isinstance(body, dict):
+        for key in ("finance", "optionChain", "quoteResponse"):
+            section = body.get(key)
+            error = section.get("error") if isinstance(section, dict) else None
+            if not isinstance(error, dict):
+                continue
+            message = str(error.get("description", "")).casefold()
+            for pattern, label in (
+                ("invalid crumb", "invalid_crumb"),
+                ("missing crumb", "missing_crumb"),
+                ("invalid cookie", "invalid_cookie"),
+                ("missing cookie", "missing_cookie"),
+                ("unable to access this feature", "feature_access_denied"),
+                ("not authorized to access", "feature_access_denied"),
+                ("user is not logged in", "login_required"),
+                ("too many requests", "rate_limit"),
+            ):
+                if pattern in message:
+                    return label
+    return "unspecified"
+
+
 def classify(response):
     status = response.status_code
     if status >= 400:
@@ -60,6 +88,11 @@ class Trace:
             event["result"] = classify(response)
         except Exception:
             event["result"] = "invalid_schema"
+        if event["result"] in ("unauthorized", "forbidden"):
+            try:
+                event["reason"] = auth_reason(response)
+            except Exception:
+                event["reason"] = "unspecified"
         return response
 
 

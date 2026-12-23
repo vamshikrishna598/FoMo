@@ -52,3 +52,8 @@ Open `/market/AMZN?diagnostic=true` on the running service. Repeat the same requ
 - The trace uses the per-ticker yfinance transport. If that private interface changes, HTTP details may be missing. The report includes the installed yfinance version.
 
 No historical volatility is substituted for missing implied volatility.
+
+For a Yahoo 401 or 403, inspect the final listing event's `reason`. A recognized
+cookie or crumb error points to session validation. A feature access denial
+points to provider permissions. An unspecified or non-JSON response leaves
+the cause unresolved. These labels alone cannot establish IP blocking.
