@@ -113,7 +113,7 @@ function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&am
    const input=chart?label:label.querySelector('input,select,#kind,#contractMode,#marketMode,#side');
    if(!input)return;
    const k=input.dataset.field||input.id||'mark';
-   let message=hints[k];
+   let message=input.dataset.help||hints[k];
    if(k==='notional')message=label.textContent.includes('Variance')?'Variance payoff scale. Try 1 per unit of variance.':'Principal per note in dollars, e.g. 1000.';
    if(label.closest('#productFields')&&document.querySelector('[data-field="coupon_barrier"]')){
      if(k==='monitoring')message='When downside protection is checked. Try maturity for a final-date test.';

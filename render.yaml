@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: fomo-equity
+    runtime: python
+    plan: free
+    branch: deploy/render
+    buildCommand: python -m pip install ".[ui]" && python -m hosted.prepare
+    startCommand: python -m uvicorn hosted.app:app --host 0.0.0.0 --port $PORT --workers 1 --no-access-log
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.12"
+      - key: OPENBLAS_NUM_THREADS
+        value: "1"
+      - key: OMP_NUM_THREADS
+        value: "1"
