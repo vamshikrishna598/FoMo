@@ -1,5 +1,7 @@
 name: DJX five-session capture
 on:
+  push:
+    branches: [automation/djx-five-sessions]
   workflow_dispatch:
   schedule:
     - cron: '17 14 31 12 *'
@@ -18,7 +20,11 @@ jobs:
           persist-credentials: false
       - name: Verify parsers and clock filters
         run: python3 -m unittest discover -s capture
+      - name: Check provider connectivity
+        if: github.event_name == 'push'
+        run: python3 capture/probe.py
       - name: Collect only inside the five configured dates
+        if: github.event_name != 'push'
         env:
           WINDOW: ${{ github.event.schedule }}
         run: python3 capture/djx.py
