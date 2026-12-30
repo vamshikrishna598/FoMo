@@ -9,7 +9,7 @@ ROOT=Path(__file__).resolve().parents[1]/'hosted'
 
 def test_market_session():
     rows=records()
-    stored=json.loads((ROOT/'public/comparisons.js').read_text().split(';\nfunction displayCheck')[0].split('=',1)[1])
+    stored=json.loads((ROOT/'public/comparisons.js').read_text().splitlines()[0].removeprefix('const comparisons=').removesuffix(';'))
     assert len(stored)==len(rows)==9
     assert 'convertible' not in stored
     for row in rows:
