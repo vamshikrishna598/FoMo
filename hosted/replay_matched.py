@@ -1,5 +1,6 @@
 """Reproduce the December audit with public files. Run python -m hosted.replay_matched."""
 import json
+from functools import lru_cache
 from .spx_smile import archived
 from .public_sources import nifty, fetch
 from .matched import opening_ranges
@@ -10,9 +11,12 @@ def replay(get=fetch):
     for d in (21,22,23,24,28,29,30):
         day=f'2026-12-{d}'
         n=nifty(day,get,strike=25400,expiry='2027-01-25')['european']
-        ranges=opening_ranges(day,get,7400,hour=13 if d==24 else 16)
+        ranges=opening_ranges(day,get,7400,hour=13 if d==24 else 16,collect=True)
         output.append(dict(day=day,nifty=n['checks'],ranges=ranges))
-    archived(output)
+    archived(output,minute_get=lru_cache(maxsize=1)(get))
+    for session in output:
+        for row in session['ranges']:
+            row.pop('_fills',None)
     return output
 
 

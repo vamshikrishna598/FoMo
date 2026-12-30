@@ -88,3 +88,24 @@ gaps use the matched trade VWAP as denominator. Fees are excluded.
 
 Same-day retries can recover a missing estimate or book. Missing contracts stay
 visible and are never replaced by another expiry or an archived price.
+
+### Trade-time comparison
+
+The existing snapshot job reads the rolling five-session .INX minute series from
+[Sina Finance](https://stock.finance.sina.com.cn/usstock/quotes/.INX.html)
+once per replay. It is an unofficial, limited-history feed. No credentials,
+additional scheduler, persistent storage or new dependencies are needed.
+The quote for the minute labelled 09:34 enters at 09:35 New York time.
+The first minute uses the published open. Missing minutes are skipped.
+
+Each execution uses its exact remaining seconds to the scheduled close.
+The opening smile's annualized volatility stays fixed at standardized
+log-moneyness. Total standard deviation scales with the square root of
+remaining session time. This is a historical reconstruction with delayed
+data, without intraday volatility updates or an assumption of tick execution.
+Trade-time model and VWAP use the same sizes and fills, even if a threshold
+book is missing. Opening and synthetic comparisons retain the original
+threshold-matched sample. matchedModel is available for like-for-like audits.
+The frozen December aggregates use the archived SPXW inputs and the minute
+feed retrieved on December 30. Dates that roll off cannot be re-fetched from
+that feed. Verify data rights before external redistribution.

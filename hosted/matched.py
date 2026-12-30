@@ -53,7 +53,7 @@ def minute_books(payload,ticker):
     return result
 
 
-def score_trades(ticker, trades, start, lower, upper, target=None):
+def score_trades(ticker, trades, start, lower, upper, target=None, *, fills=None):
     """One fixed 30-minute window. Use only books completed before each fill."""
     total=matched=inside=0
     amount=value=actual=bid=ask=0.
@@ -72,16 +72,18 @@ def score_trades(ticker, trades, start, lower, upper, target=None):
         seen.add(trade['trade_id'])
         total+=1
         stamp=int(ts//60)*60
-        if stamp not in lower or stamp not in upper:
-            continue
-        try:
-            model,lo,hi=replicated_range(lower[stamp],upper[stamp])
-        except ValueError:
-            continue
         px=float(trade['yes_price_dollars'])
         units=float(trade['count_fp'])
         if not (0<px<1 and isfinite(units) and units>0):
             continue
+        try:
+            model,lo,hi=replicated_range(lower[stamp],upper[stamp])
+        except (ValueError,KeyError):
+            if fills is not None:
+                fills.append((ts,units,px,False))
+            continue
+        if fills is not None:
+            fills.append((ts,units,px,True))
         amount+=units
         matched+=1
         inside+=int(lo-1e-10<=px<=hi+1e-10)
@@ -114,7 +116,7 @@ def trades_in_window(get,url):
     raise ValueError('Incomplete trade sample')
 
 
-def opening_ranges(day,get,anchor,*,hour=None,partial=False):
+def opening_ranges(day,get,anchor,*,hour=None,partial=False,collect=False):
     session=date.fromisoformat(day)
     if hour is None:
         import exchange_calendars as xc
@@ -141,7 +143,10 @@ def opening_ranges(day,get,anchor,*,hour=None,partial=False):
         target,quote_url=book('KXINX',ticker)
         try:
             trades=trades_in_window(get,url)
-            info=score_trades(ticker,trades,start,books[low][0],books[low+25][0],target)
+            fills=[] if collect else None
+            info=score_trades(ticker,trades,start,books[low][0],books[low+25][0],target,fills=fills)
+            if collect:
+                info['_fills']=fills
         except (TypeError,KeyError,ValueError,OSError,AttributeError) as exc:
             if not partial:
                 raise
@@ -186,8 +191,10 @@ RANGE_NOTE=('USD per $1 range. Each trade from 09:30 to 10:00 ET uses two indepe
 
 def daily_ranges(day,get):
     from .spx_smile import enrich
-    reports=opening_ranges(day,get,7400,partial=True)
-    enrich(reports,day,get)
+    from .spx_minutes import price_fills
+    reports=opening_ranges(day,get,7400,partial=True,collect=True)
+    curve=enrich(reports,day,get)
+    price_fills(day,reports,curve,get)
     rows=[]
     for low,r in zip((7375,7400),reports,strict=True):
         n,total=r['matched'],r['total']
@@ -200,6 +207,8 @@ def daily_ranges(day,get):
                           'No trades in window' if total==0 else 'No valid threshold pair')
             if 'smile' in r:
                 row.update({k:r[k] for k in SMILE_FIELDS})
+        if 'fillReplay' in r:
+            row['fillReplay']=r['fillReplay']
         row['openReplication']=r.get('openReplication')
         row.update(opening=True,interval=f'[{low:,}, {low+25:,})',observed=r.get('observed',0))
         if 'smileIssue' in r:
@@ -212,7 +221,8 @@ def opening_card(day,rows):
     from .spx_smile import OPEN_URL,VOL_URL
     first=next((r for r in rows if r['matched'] and 'smile' in r),
                next((r for r in rows if r['matched']),None))
-    sources={'SPX history':OPEN_URL,'VIX1D open':VOL_URL}
+    from .spx_minutes import SOURCE
+    sources={'Sina SPX minutes':SOURCE,'SPX history':OPEN_URL,'VIX1D open':VOL_URL}
     inputs=['Fixed $25 ranges · same-day close · 09:30–10:00 ET trades',
             'Prior SPXW smile · re-centred at the opening forward',
             'Assumed rate 4.34% · yield 1.50%']
@@ -221,7 +231,7 @@ def opening_card(day,rows):
         inputs.append(f"{forecast['smileCount']} SPXW marks on {forecast['smileDate']} · SPX {forecast['openingSpot']:.2f} · VIX1D {forecast['priorVix']:.2f}% close to {forecast['openingVix']:.2f}% open")
         sources['SPXW near-ATM call']=forecast['smileSource']
     note=('The prior SPXW smile moves with the VIX1D open divided by its prior close. '
-          'The estimate stays fixed while Kalshi prices change during the first 30 minutes.')
+          'Trade-time prices update SPX and time remaining for each fill. The annualized smile stays fixed.')
     fields=dict(opening=True,checks=rows,checkNote=RANGE_NOTE)
     if first is None:
         return dict(kind='digital',date=day,name='No matched Kalshi trades',code='SPX ranges',
@@ -246,16 +256,20 @@ def retain_opening(old,new):
         prior=previous.get(now['name'],now)
         def coverage(r):
             return r['matched'],r['observed'],r['total'] is not None
-        row=dict(max((now,prior),key=coverage))
+        def preference(r):
+            return (*coverage(r),r.get('fillReplay',{}).get('count',0))
+        row=dict(max((now,prior),key=preference))
         if row.get('openReplication') is None:
             row['openReplication']=prior.get('openReplication') if now.get('openReplication') is None else now['openReplication']
-        forecast=now if 'smile' in now else prior
+        # A trade-time valuation must travel with its original set of fills and surface.
+        forecast=row if row.get('fillReplay',{}).get('count') else (now if 'smile' in now else prior)
         if all(k in forecast for k in SMILE_FIELDS) and now.get('smileIssue')!='Outside fitted strikes':
             row.update({k:forecast[k] for k in SMILE_FIELDS})
             row.pop('smileIssue',None)
         else:
             for key in SMILE_FIELDS:
                 row.pop(key,None)
+            row.pop('fillReplay',None)
             row['smileIssue']=now['smileIssue']
         rows.append(row)
     return opening_card(new['date'],rows)

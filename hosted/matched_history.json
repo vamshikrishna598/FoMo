@@ -149,7 +149,14 @@
         "legs": [
           "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC23H1600-T7374.9999/candlesticks?start_ts=1798034400&end_ts=1798038000&period_interval=1",
           "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC23H1600-T7399.9999/candlesticks?start_ts=1798034400&end_ts=1798038000&period_interval=1"
-        ]
+        ],
+        "fillReplay": {
+          "count": 3,
+          "opens": 0,
+          "model": 0.08710652621788409,
+          "market": 0.08200480192076831,
+          "matchedModel": 0.08710652621788409
+        }
       },
       {
         "total": 1,
@@ -161,7 +168,13 @@
         "legs": [
           "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC23H1600-T7399.9999/candlesticks?start_ts=1798034400&end_ts=1798038000&period_interval=1",
           "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC23H1600-T7424.9999/candlesticks?start_ts=1798034400&end_ts=1798038000&period_interval=1"
-        ]
+        ],
+        "fillReplay": {
+          "count": 1,
+          "opens": 0,
+          "model": 0.02356348279844292,
+          "market": 0.03
+        }
       }
     ]
   },
@@ -209,7 +222,14 @@
         "legs": [
           "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC24H1300-T7374.9999/candlesticks?start_ts=1798120800&end_ts=1798124400&period_interval=1",
           "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC24H1300-T7399.9999/candlesticks?start_ts=1798120800&end_ts=1798124400&period_interval=1"
-        ]
+        ],
+        "fillReplay": {
+          "count": 8,
+          "opens": 2,
+          "model": 0.23792290941474717,
+          "market": 0.2588581314878893,
+          "matchedModel": 0.2940541636551738
+        }
       },
       {
         "total": 8,
@@ -228,7 +248,14 @@
         "legs": [
           "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC24H1300-T7399.9999/candlesticks?start_ts=1798120800&end_ts=1798124400&period_interval=1",
           "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC24H1300-T7424.9999/candlesticks?start_ts=1798120800&end_ts=1798124400&period_interval=1"
-        ]
+        ],
+        "fillReplay": {
+          "count": 8,
+          "opens": 1,
+          "model": 0.35755173330166257,
+          "market": 0.4344245241257193,
+          "matchedModel": 0.36137720339063706
+        }
       }
     ]
   },
@@ -276,7 +303,14 @@
         "legs": [
           "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC28H1600-T7374.9999/candlesticks?start_ts=1798466400&end_ts=1798470000&period_interval=1",
           "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC28H1600-T7399.9999/candlesticks?start_ts=1798466400&end_ts=1798470000&period_interval=1"
-        ]
+        ],
+        "fillReplay": {
+          "count": 5,
+          "opens": 0,
+          "model": 0.2757912867623208,
+          "market": 0.29166819431714025,
+          "matchedModel": 0.2757912867623208
+        }
       },
       {
         "total": 4,
@@ -295,7 +329,14 @@
         "legs": [
           "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC28H1600-T7399.9999/candlesticks?start_ts=1798466400&end_ts=1798470000&period_interval=1",
           "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC28H1600-T7424.9999/candlesticks?start_ts=1798466400&end_ts=1798470000&period_interval=1"
-        ]
+        ],
+        "fillReplay": {
+          "count": 4,
+          "opens": 1,
+          "model": 0.2512703192943589,
+          "market": 0.25999999999999995,
+          "matchedModel": 0.2512703192943589
+        }
       }
     ]
   },
@@ -343,7 +384,14 @@
         "legs": [
           "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC29H1600-T7374.9999/candlesticks?start_ts=1798552800&end_ts=1798556400&period_interval=1",
           "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC29H1600-T7399.9999/candlesticks?start_ts=1798552800&end_ts=1798556400&period_interval=1"
-        ]
+        ],
+        "fillReplay": {
+          "count": 2,
+          "opens": 0,
+          "model": 0.21075048811405683,
+          "market": 0.22923076923076927,
+          "matchedModel": 0.21075048811405683
+        }
       },
       {
         "total": 5,
@@ -360,7 +408,14 @@
         "legs": [
           "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC29H1600-T7399.9999/candlesticks?start_ts=1798552800&end_ts=1798556400&period_interval=1",
           "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC29H1600-T7424.9999/candlesticks?start_ts=1798552800&end_ts=1798556400&period_interval=1"
-        ]
+        ],
+        "fillReplay": {
+          "count": 5,
+          "opens": 1,
+          "model": 0.3144455536859519,
+          "market": 0.35418682235196003,
+          "matchedModel": 0.3144455536859519
+        }
       }
     ]
   },
@@ -408,7 +463,14 @@
         "legs": [
           "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC30H1600-T7374.9999/candlesticks?start_ts=1798639200&end_ts=1798642800&period_interval=1",
           "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC30H1600-T7399.9999/candlesticks?start_ts=1798639200&end_ts=1798642800&period_interval=1"
-        ]
+        ],
+        "fillReplay": {
+          "count": 6,
+          "opens": 0,
+          "model": 0.3077539873443379,
+          "market": 0.35155692127597304,
+          "matchedModel": 0.31553071529367066
+        }
       },
       {
         "total": 12,
@@ -427,7 +489,14 @@
         "legs": [
           "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC30H1600-T7399.9999/candlesticks?start_ts=1798639200&end_ts=1798642800&period_interval=1",
           "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC30H1600-T7424.9999/candlesticks?start_ts=1798639200&end_ts=1798642800&period_interval=1"
-        ]
+        ],
+        "fillReplay": {
+          "count": 12,
+          "opens": 0,
+          "model": 0.3170002253046581,
+          "market": 0.3438379204892966,
+          "matchedModel": 0.3170002253046581
+        }
       }
     ]
   }

@@ -158,6 +158,15 @@ function contractChecks(target,key,card){
     const a=add(cell,'a',text);
     a.href=url;a.rel='noopener noreferrer';a.target='_blank';
   };
+  const fillCells=(tr,x)=>{
+    const q=x.fillReplay;
+    for(const v of [q?.model,q?.market])tr.insertCell().textContent=Number.isFinite(v)?v.toFixed(5):'—';
+    const gap=q?.market>0 && Number.isFinite(q.model)?100*(q.model/q.market-1):null;
+    const td=tr.insertCell();
+    td.textContent=signedGap(gap);
+    if(gap!=null&&Math.abs(gap)>priceLimits.digital[1]+1e-9)td.className='breach';
+    tr.insertCell().textContent=q?q.count+' / '+x.total:'—';
+  };
   const smileCells=(tr,x)=>{
     const val=tr.insertCell();
     const diff=tr.insertCell();
@@ -205,14 +214,14 @@ function contractChecks(target,key,card){
   add(group,'h2',card.opening?'SPX binary ranges · '+card.date:'Contract checks');
   add(group,'p',limitText(key)).className='checkLimits';
   if(card.opening){
-    add(group,'p','Opening forecast · '+card.note);
-    add(group,'small','USD per $1 payout · 09:30–10:00 ET · Gaps use matched trade VWAP. 09:30 replication uses the minute ending at the open only. The model stays fixed throughout the window.');
+    add(group,'p','Trade-time replay · '+card.note);
+    add(group,'small','USD per $1 payout · 09:30–10:00 ET · Trade-time VWAP uses fills with an SPX observation. Opening and replication gaps use only fills with both threshold quotes. The two samples can differ.');
     const wrap=add(group,'div','');
     wrap.className='priceScroll';wrap.tabIndex=0;
     const table=add(wrap,'table','');
     table.setAttribute('aria-label','SPX opening comparisons');
     const head=table.createTHead().insertRow();
-    for(const title of ['SPX range','Data quality','Opening model','Model gap','09:30 replication','Weighted replication','Rep. gap','Trade VWAP','Target bid / ask','Rep. vs spread'])
+    for(const title of ['SPX range','Data quality','Trade-time model','Trade-time VWAP','Fill gap','Priced / total','Opening model','Open gap','09:30 replication','Weighted replication','Rep. gap','Trade VWAP','Target bid / ask','Rep. vs spread'])
       add(head,'th',title).scope='col';
     const body=table.createTBody();
     const fmt=x=>Number.isFinite(x)?x.toFixed(5):'—';
@@ -221,7 +230,7 @@ function contractChecks(target,key,card){
       linked(tr.insertCell(),row.interval,row.url);
       const quality=tr.insertCell();
       quality.style.textAlign='left';
-      const complete=row.matched&&row.total===row.matched&&row.observed===row.matched;
+      const complete=row.matched&&row.total===row.matched&&row.observed===row.matched&&row.fillReplay?.count===row.total;
       const label=!row.matched?row.issue:!complete?'Partial coverage':row.smileIssue?'Replication only':a.wide?'Wide spread':'Full coverage';
       add(quality,'span',label).className='badge '+(complete&&!a.wide&&!row.smileIssue?'pass':'review');
       quality.append(document.createElement('br'));
@@ -230,6 +239,11 @@ function contractChecks(target,key,card){
         quality.append(document.createElement('br'));
         add(quality,'small',row.matched+'/'+row.total+' trades matched · '+row.observed+' with target quotes'+(a.wide&&label!=='Wide spread'?' · Wide':''));
       }
+      if(row.fillReplay){
+        quality.append(document.createElement('br'));
+        add(quality,'small',row.fillReplay.count+' priced · '+row.fillReplay.opens+' at opening spot');
+      }
+      fillCells(tr,row);
       smileCells(tr,row);
       tr.insertCell().textContent=fmt(row.openReplication);
       tr.insertCell().textContent=fmt(row.price);
@@ -240,6 +254,7 @@ function contractChecks(target,key,card){
       linked(tr.insertCell(),a.book?fmt(row.bid)+' / '+fmt(row.ask):'—',row.bookSource);
       tr.insertCell().textContent=a.position;
     }
+    add(group,'p','SPX updates at the prior completed minute. First-minute fills use the opening index. The smile uses opening volatility and the exact time left to expiry.');
     add(group,'p',card.checkNote);
     const details=add(group,'details','');
     add(details,'summary','Inputs and market sources');
@@ -255,7 +270,7 @@ function contractChecks(target,key,card){
       }
     }
   }else{
-  if(key==='digital')add(group,'p','Opening forecast only · no synchronized capture verified. USD per $1. The prior SPXW smile is centred at the new forward and scaled by the VIX1D open / prior close ratio. Replication uses independent threshold quotes before each fill. Gaps compare both with matched trades from 09:30–10:00 ET. A dash means inputs were missing or strikes fell outside the fit.');
+  if(key==='digital')add(group,'p','Opening reference · trade-time results are in the historical replay. USD per $1. The prior SPXW smile is centred at the new forward and scaled by the VIX1D open / prior close ratio. Replication uses independent threshold quotes before each fill. Gaps compare both with matched trades from 09:30–10:00 ET. A dash means inputs were missing or strikes fell outside the fit.');
   const fresh=Array.isArray(card.checks)?card.checks.filter(r=>r&&Number.isFinite(r.price)&&r.price>=0).slice(0,2):[];
   if(fresh.length)draw(fresh,'Snapshot · '+card.date,card.checkNote||(key==='asian'?'Target quotes are excluded. Strike mismatch remains.':'Trades may predate closing inputs. Both target sides are held out.'));
   if(fresh.length<2)draw(saved.rows,'Historical examples · December 2026 · fixed inputs',saved.note);
@@ -264,12 +279,12 @@ function contractChecks(target,key,card){
     const history=add(group,'details','');
     add(history,'summary','Seven-session replay · 21–30 Dec 2026');
     const binary=key==='digital';
-    add(history,'p',binary?'Fixed SPX ranges, new expiry each day. Matched counts require both threshold quotes in the preceding completed minute. Coverage counts trades inside the synthetic bid–ask interval.':'Fixed NIFTY 25,400 strike, 25 January 2027 expiry. Both sides are held out. The desk above may select a different strike.');
+    add(history,'p',binary?'Fixed SPX ranges. Trade-time prices use completed Sina SPX minutes or the opening index for first-minute fills. Dec 30 uses archived opening inputs. Matched counts require both threshold quotes in the preceding completed minute. Coverage counts trades inside the synthetic bid–ask interval.':'Fixed NIFTY 25,400 strike, 25 January 2027 expiry. Both sides are held out. The desk above may select a different strike.');
     const scroll=add(history,'div','');
     scroll.className='priceScroll';scroll.tabIndex=0;
     const table=add(scroll,'table','');
     const head=table.createTHead().insertRow();
-    const columns=binary?['Date','Contract','SPX smile','Model gap','Replication','Trade VWAP','Rep. gap']:['Date','Contract','Estimate','Last trade','Trade gap'];
+    const columns=binary?['Date','Contract','Trade-time model','Trade-time VWAP','Fill gap','Priced / total','Opening model','Open gap','Replication','Matched VWAP','Rep. gap']:['Date','Contract','Estimate','Last trade','Trade gap'];
     if(binary)columns.push('Matched / total','Inside / matched','Threshold quotes');
     for(const label of columns)add(head,'th',label).scope='col';
     const body=table.createTBody();
@@ -277,7 +292,7 @@ function contractChecks(target,key,card){
       const tr=body.insertRow();
       tr.insertCell().textContent=day.day;
       linked(tr.insertCell(),x.name||x.ticker,x.url||x.source);
-      if(binary)smileCells(tr,x);
+      if(binary){fillCells(tr,x);smileCells(tr,x);}
       for(const n of [x.price,x.market])tr.insertCell().textContent=Number.isFinite(n)?n.toFixed(binary?5:2):'—';
       const gap=x.market>0?100*(x.price/x.market-1):null;
       const diff=tr.insertCell();
@@ -713,6 +728,13 @@ const datedChecks = {
               "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC23H1600-T7374.9999/candlesticks?start_ts=1798034400&end_ts=1798038000&period_interval=1",
               "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC23H1600-T7399.9999/candlesticks?start_ts=1798034400&end_ts=1798038000&period_interval=1"
             ],
+            "fillReplay": {
+              "count": 3,
+              "opens": 0,
+              "model": 0.08710652621788409,
+              "market": 0.08200480192076831,
+              "matchedModel": 0.08710652621788409
+            },
             "priorVix": 13.03,
             "smileCount": 11,
             "smile": 0.06315717544980796,
@@ -733,6 +755,12 @@ const datedChecks = {
               "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC23H1600-T7399.9999/candlesticks?start_ts=1798034400&end_ts=1798038000&period_interval=1",
               "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC23H1600-T7424.9999/candlesticks?start_ts=1798034400&end_ts=1798038000&period_interval=1"
             ],
+            "fillReplay": {
+              "count": 1,
+              "opens": 0,
+              "model": 0.02356348279844292,
+              "market": 0.03
+            },
             "priorVix": 13.03,
             "smileCount": 11,
             "smile": 0.020980838716073792,
@@ -765,6 +793,13 @@ const datedChecks = {
               "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC24H1300-T7374.9999/candlesticks?start_ts=1798120800&end_ts=1798124400&period_interval=1",
               "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC24H1300-T7399.9999/candlesticks?start_ts=1798120800&end_ts=1798124400&period_interval=1"
             ],
+            "fillReplay": {
+              "count": 8,
+              "opens": 2,
+              "model": 0.23792290941474717,
+              "market": 0.2588581314878893,
+              "matchedModel": 0.2940541636551738
+            },
             "priorVix": 12.42,
             "smileCount": 8,
             "smile": 0.33367693859477293,
@@ -792,6 +827,13 @@ const datedChecks = {
               "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC24H1300-T7399.9999/candlesticks?start_ts=1798120800&end_ts=1798124400&period_interval=1",
               "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC24H1300-T7424.9999/candlesticks?start_ts=1798120800&end_ts=1798124400&period_interval=1"
             ],
+            "fillReplay": {
+              "count": 8,
+              "opens": 1,
+              "model": 0.35755173330166257,
+              "market": 0.4344245241257193,
+              "matchedModel": 0.36137720339063706
+            },
             "priorVix": 12.42,
             "smileCount": 8,
             "smile": 0.32414484104780056,
@@ -824,6 +866,13 @@ const datedChecks = {
               "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC28H1600-T7374.9999/candlesticks?start_ts=1798466400&end_ts=1798470000&period_interval=1",
               "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC28H1600-T7399.9999/candlesticks?start_ts=1798466400&end_ts=1798470000&period_interval=1"
             ],
+            "fillReplay": {
+              "count": 5,
+              "opens": 0,
+              "model": 0.2757912867623208,
+              "market": 0.29166819431714025,
+              "matchedModel": 0.2757912867623208
+            },
             "priorVix": 11.19,
             "smileCount": 8,
             "smile": 0.2723976383693514,
@@ -851,6 +900,13 @@ const datedChecks = {
               "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC28H1600-T7399.9999/candlesticks?start_ts=1798466400&end_ts=1798470000&period_interval=1",
               "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC28H1600-T7424.9999/candlesticks?start_ts=1798466400&end_ts=1798470000&period_interval=1"
             ],
+            "fillReplay": {
+              "count": 4,
+              "opens": 1,
+              "model": 0.2512703192943589,
+              "market": 0.25999999999999995,
+              "matchedModel": 0.2512703192943589
+            },
             "priorVix": 11.19,
             "smileCount": 8,
             "smile": 0.26882886615538254,
@@ -883,6 +939,13 @@ const datedChecks = {
               "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC29H1600-T7374.9999/candlesticks?start_ts=1798552800&end_ts=1798556400&period_interval=1",
               "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC29H1600-T7399.9999/candlesticks?start_ts=1798552800&end_ts=1798556400&period_interval=1"
             ],
+            "fillReplay": {
+              "count": 2,
+              "opens": 0,
+              "model": 0.21075048811405683,
+              "market": 0.22923076923076927,
+              "matchedModel": 0.21075048811405683
+            },
             "priorVix": 10.33,
             "smileCount": 8,
             "smile": 0.2351822591998533,
@@ -908,6 +971,13 @@ const datedChecks = {
               "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC29H1600-T7399.9999/candlesticks?start_ts=1798552800&end_ts=1798556400&period_interval=1",
               "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC29H1600-T7424.9999/candlesticks?start_ts=1798552800&end_ts=1798556400&period_interval=1"
             ],
+            "fillReplay": {
+              "count": 5,
+              "opens": 1,
+              "model": 0.3144455536859519,
+              "market": 0.35418682235196003,
+              "matchedModel": 0.3144455536859519
+            },
             "priorVix": 10.33,
             "smileCount": 8,
             "smile": 0.3179842715621384,
@@ -940,6 +1010,13 @@ const datedChecks = {
               "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC30H1600-T7374.9999/candlesticks?start_ts=1798639200&end_ts=1798642800&period_interval=1",
               "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC30H1600-T7399.9999/candlesticks?start_ts=1798639200&end_ts=1798642800&period_interval=1"
             ],
+            "fillReplay": {
+              "count": 6,
+              "opens": 0,
+              "model": 0.3077539873443379,
+              "market": 0.35155692127597304,
+              "matchedModel": 0.31553071529367066
+            },
             "priorVix": 10.46,
             "smileCount": 8,
             "smile": 0.29643793243583383,
@@ -967,6 +1044,13 @@ const datedChecks = {
               "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC30H1600-T7399.9999/candlesticks?start_ts=1798639200&end_ts=1798642800&period_interval=1",
               "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC30H1600-T7424.9999/candlesticks?start_ts=1798639200&end_ts=1798642800&period_interval=1"
             ],
+            "fillReplay": {
+              "count": 12,
+              "opens": 0,
+              "model": 0.3170002253046581,
+              "market": 0.3438379204892966,
+              "matchedModel": 0.3170002253046581
+            },
             "priorVix": 10.46,
             "smileCount": 8,
             "smile": 0.3118830655311135,

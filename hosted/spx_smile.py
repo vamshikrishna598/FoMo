@@ -158,6 +158,7 @@ def attach(reports,day,previous,center,marks,spot,vix1d,hour,prior_vix,*,get=Non
         row['openingSpot']=spot
         row['openingVix']=vix1d
         row['smileSource']=quote_url(expiry,'c',center)
+    return smile
 
 
 OPEN_URL='https://www.investing.com/indices/us-spx-500-historical-data'
@@ -183,6 +184,7 @@ def enrich(reports,day,get):
     expiry=date.fromisoformat(day)
     prev=cal.previous_session(day).date()
     hour=cal.session_close(day).tz_convert('America/New_York').hour
+    curve=None
     reason='SPX history unavailable'
     try:
         table=get(OPEN_URL).decode('utf8')
@@ -200,16 +202,17 @@ def enrich(reports,day,get):
         reason='Prior SPXW marks unavailable'
         marks=load_marks(expiry,prev,center,get)
         reason='Smile fit rejected'
-        attach(reports,day,prev,center,marks,spot,vix,hour,prior_vix,get=get)
+        curve=attach(reports,day,prev,center,marks,spot,vix,hour,prior_vix,get=get)
         reason='Outside fitted strikes'
     except Exception as exc:
         logging.warning('%s (%s)',reason,type(exc).__name__)
     for row in reports:
         if 'smile' not in row:
             row['smileIssue']=reason
+    return curve
 
 
-def archived(history):
+def archived(history,*,minute_get=None):
     import json
     from pathlib import Path
     observations=json.loads(Path(__file__).with_name('spx_marks.json').read_text())
@@ -217,9 +220,12 @@ def archived(history):
         day=session['day']
         x=observations.get(day)
         if x:
-            attach(session['ranges'],day,date.fromisoformat(x['previous']),x['center'],
+            curve=attach(session['ranges'],day,date.fromisoformat(x['previous']),x['center'],
                    x['marks'],x['spot'],x['vix1d'],13 if day=='2026-12-24' else 16,
                    x['prior_vix'],extra=x.get('extra',()))
+            if minute_get is not None:
+                from .spx_minutes import price_fills
+                price_fills(day,session['ranges'],curve,minute_get)
 
 
 def opening_smile(prior,spot,vix1d,hour,prior_vix,rate=.0434,yield_=.015):

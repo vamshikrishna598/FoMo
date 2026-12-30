@@ -13,6 +13,8 @@ MARKS=json.loads((Path(__file__).parents[1]/'hosted/spx_marks.json').read_text()
 
 
 def free_source(url):
+    if 'sina.com.cn' in url:
+        return json.dumps('2026-12-29,09:30:00,0,0,7400,7418.97')
     if url==OPEN_URL:
         return (b'<tr><td>Dec 29, 2026</td><td>1</td><td>7,406.85</td><td></td><td></td></tr>'
                 b'<tr><td>Dec 28, 2026</td><td>7,418.97</td><td>1</td><td></td><td></td></tr>')
