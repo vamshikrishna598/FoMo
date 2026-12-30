@@ -1,10 +1,10 @@
 """Local reader only. Merge AM/PM archives outside any public checkout."""
-from collections import defaultdict
 import gzip
 import json
-from pathlib import Path
 import subprocess
 import sys
+from collections import defaultdict
+from pathlib import Path
 
 from djx import DATES, TARGETS, report
 

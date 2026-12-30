@@ -1,5 +1,6 @@
 import json
 import unittest
+
 import djx as m
 
 
@@ -16,7 +17,9 @@ class Capture(unittest.TestCase):
         self.assertEqual(m.match(trade,levels+quotes)[0],'time matched')
         for bad in [t-61,t+1]:
             self.assertEqual(m.match(trade,levels[:1]+[(bad,'DIA',500)]+quotes)[0],'missing level')
-            self.assertEqual(m.match(trade,levels+quotes[:1]+[(max(t-3,bad),'chain',500,'P',3,4,bad,t-3)])[0],'missing bracket')
+            stale_or_future = (max(t-3,bad),'chain',500,'P',3,4,bad,t-3)
+            result = m.match(trade, levels + quotes[:1] + [stale_or_future])
+            self.assertEqual(result[0], 'missing bracket')
 
     def test_timestamp_and_strike(self):
         ts='2026-12-31T19:59:35Z'
@@ -27,7 +30,8 @@ class Capture(unittest.TestCase):
         self.assertFalse(list(m.parse('chain',data,self.day,self.t-45)))
 
     def test_sales_and_bars(self):
-        body='var option_obj = '+json.dumps(dict(contract_symbol=self.sym,last_price=2,last_trade_timestamp=self.t))
+        sale = dict(contract_symbol=self.sym, last_price=2, last_trade_timestamp=self.t)
+        body = 'var option_obj = ' + json.dumps(sale)
         self.assertFalse(list(m.parse(self.sym,body,'2027-01-04',self.t+86400*5)))
         self.assertEqual(list(m.parse(self.sym,body,self.day,self.t)),[(self.t,self.sym,2)])
         bars=json.dumps(self.day+',09:30:00,0,0,50000,1;14:59:00,0,0,50100;15:00:00,0,0,50150')
