@@ -1,5 +1,6 @@
 """Rebuild dated contract examples from frozen peer observations with python -m hosted.replay_pairs."""
 import json
+from .spx_smile import archived
 from pathlib import Path
 from .matched import range_rows, RANGE_NOTE
 from .pairs import (date, attach_book, issuer_bulls, record, tencent, american_pair, residual_call,
@@ -16,6 +17,7 @@ def replay():
     def add(key, note, rows):
         cases[key] = dict(note=note, rows=rows)
     history=json.loads(Path(__file__).with_name('matched_history.json').read_text())
+    archived(history)
     latest=history[-1]
     add('european','30 Dec · NIFTY points · 25 Jan expiry. Peer last prices at strikes 25,350 and 25,450. Assumed INR rate 6%. Trade times are unavailable.',
         latest['nifty'])

@@ -146,6 +146,8 @@ def range_rows(reports):
             row.update(bid=r['bid'],ask=r['ask'],timing='Weighted minutes',bookSource=r['bookSource'])
         else:
             row['timing']='Partial book'
+        if 'smile' in r:
+            row.update({key:r[key] for key in ('smile','smileDate','smileSource','openingSpot','openingVix')})
         checks.append(row)
     return checks
 
@@ -157,11 +159,15 @@ RANGE_NOTE=('USD per $1 range. Each trade from 09:30 to 10:00 ET uses two indepe
 
 def daily_ranges(day,get,previous_close):
     reports=opening_ranges(day,get,25*round(previous_close/25))
+    from .spx_smile import enrich, OPEN_URL, VOL_URL
+    enrich(reports,day,previous_close,get)
     checks=range_rows(reports)
     if not checks:
         return {}
     row=checks[0]
     sources={'Range trades':row['url'],'Lower threshold':row['legs'][0],'Upper threshold':row['legs'][1]}
+    if 'smile' in row:
+        sources.update({'SPXW near-ATM call':row['smileSource'],'SPX open':OPEN_URL,'VIX1D open':VOL_URL})
     result=card(day,'digital','SPX range replication',row['name'],row['price'],
                 [f"Prior SPX close {previous_close:.2f}",f"{row['matched']} of {row['total']} prints matched"],
                 RANGE_NOTE,'USD per $1',sources,row['market'],'Trade VWAP','proxy',
