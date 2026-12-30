@@ -17,7 +17,7 @@ def free_source(url):
         return (b'<tr><td>Dec 29, 2026</td><td>1</td><td>7,406.85</td><td></td><td></td></tr>'
                 b'<tr><td>Dec 28, 2026</td><td>7,418.97</td><td>1</td><td></td><td></td></tr>')
     if url==VOL_URL:
-        return b'DATE,OPEN\n12/29/2026,7.71\n'
+        return b'DATE,OPEN,CLOSE\n12/28/2026,9.78,10.33\n12/29/2026,7.71,10.46\n'
     if 'chartexchange.com' in url:
         code=url.split('spxw20261229')[1].split('/')[0]
         k=int(code[1:])
@@ -50,7 +50,9 @@ def run(broken='never',override=None):
 def test_both_ranges():
     a,b=run()['checks']
     assert [r['interval'] for r in (a,b)]==['[7,375, 7,400)','[7,400, 7,425)']
-    assert [a['smile'],b['smile']]==pytest.approx([.2260067,.2965392])
+    assert [a['smile'],b['smile']]==pytest.approx([.235182259,.317984272])
+    assert a['openReplication']==pytest.approx(.3)
+    assert a['priorVix']==10.33 and a['smileCount']==8
     assert all(r['matched']==r['observed']==1 and r['price']==pytest.approx(.3) for r in (a,b))
 
 
@@ -88,3 +90,13 @@ def test_wrong_session_and_snapshot_coverage():
 def test_pagination():
     pages={'url?x':dict(trades=[1],cursor='a/b'),'url?x&cursor=a%2Fb':dict(trades=[2])}
     assert trades_in_window(lambda u:json.dumps(pages[u]),'url?x')==[1,2]
+
+
+def test_missing_prior_index_does_not_reuse_old_method():
+    former=run()
+    for r in former['checks']:
+        del r['priorVix']
+    new=run(VOL_URL,b'DATE,OPEN,CLOSE\n12/29/2026,7.71,10.46')
+    for r in retain_opening(former,new)['checks']:
+        assert 'smile' not in r and 'Prior VIX1D' in r['smileIssue']
+        assert r['market']==.29

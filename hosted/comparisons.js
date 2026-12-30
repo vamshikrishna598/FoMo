@@ -163,7 +163,7 @@ function contractChecks(target,key,card){
     const diff=tr.insertCell();
     if(!Number.isFinite(x.smile)){val.textContent='—';diff.textContent='—';return}
     linked(val,x.smile.toFixed(5),x.smileSource);
-    val.title='SPXW reference '+x.smileDate+' · SPX open '+x.openingSpot+' · VIX1D open '+x.openingVix;
+    val.title='SPXW reference '+x.smileDate+' · SPX open '+x.openingSpot+' · VIX1D '+(x.priorVix??'—')+' → '+x.openingVix;
     const gap=x.market>0?100*(x.smile/x.market-1):null;
     diff.textContent=signedGap(gap);
     if(gap!=null&&Math.abs(gap)>priceLimits.digital[1]+1e-9)diff.className='breach';
@@ -206,13 +206,13 @@ function contractChecks(target,key,card){
   add(group,'p',limitText(key)).className='checkLimits';
   if(card.opening){
     add(group,'p','Opening forecast · '+card.note);
-    add(group,'small','USD per $1 payout · 09:30–10:00 ET · Gaps use matched trade VWAP. The opening estimate is asynchronous.');
+    add(group,'small','USD per $1 payout · 09:30–10:00 ET · Gaps use matched trade VWAP. 09:30 replication uses the minute ending at the open only. The model stays fixed throughout the window.');
     const wrap=add(group,'div','');
     wrap.className='priceScroll';wrap.tabIndex=0;
     const table=add(wrap,'table','');
     table.setAttribute('aria-label','SPX opening comparisons');
     const head=table.createTHead().insertRow();
-    for(const title of ['SPX range','Data quality','Opening model','Model gap','Replication','Rep. gap','Trade VWAP','Target bid / ask','Rep. vs spread'])
+    for(const title of ['SPX range','Data quality','Opening model','Model gap','09:30 replication','Weighted replication','Rep. gap','Trade VWAP','Target bid / ask','Rep. vs spread'])
       add(head,'th',title).scope='col';
     const body=table.createTBody();
     const fmt=x=>Number.isFinite(x)?x.toFixed(5):'—';
@@ -231,6 +231,7 @@ function contractChecks(target,key,card){
         add(quality,'small',row.matched+'/'+row.total+' trades matched · '+row.observed+' with target quotes'+(a.wide&&label!=='Wide spread'?' · Wide':''));
       }
       smileCells(tr,row);
+      tr.insertCell().textContent=fmt(row.openReplication);
       tr.insertCell().textContent=fmt(row.price);
       const gap=tr.insertCell();
       gap.textContent=signedGap(a.tradeGap);
@@ -254,7 +255,7 @@ function contractChecks(target,key,card){
       }
     }
   }else{
-  if(key==='digital')add(group,'p','Opening forecast only · no synchronized capture verified. USD per $1. The opening estimate uses the prior SPXW smile with the SPX and VIX1D opens. Replication uses independent threshold quotes before each fill. Gaps compare both with matched trades from 09:30–10:00 ET. A dash means inputs were missing or strikes fell outside the fit.');
+  if(key==='digital')add(group,'p','Opening forecast only · no synchronized capture verified. USD per $1. The prior SPXW smile is centred at the new forward and scaled by the VIX1D open / prior close ratio. Replication uses independent threshold quotes before each fill. Gaps compare both with matched trades from 09:30–10:00 ET. A dash means inputs were missing or strikes fell outside the fit.');
   const fresh=Array.isArray(card.checks)?card.checks.filter(r=>r&&Number.isFinite(r.price)&&r.price>=0).slice(0,2):[];
   if(fresh.length)draw(fresh,'Snapshot · '+card.date,card.checkNote||(key==='asian'?'Target quotes are excluded. Strike mismatch remains.':'Trades may predate closing inputs. Both target sides are held out.'));
   if(fresh.length<2)draw(saved.rows,'Historical examples · December 2026 · fixed inputs',saved.note);
@@ -595,11 +596,13 @@ const datedChecks = {
         "ask": 0.3792682926829269,
         "timing": "Weighted minutes",
         "bookSource": "https://external-api-read.kalshi.com/trade-api/v2/series/KXINX/markets/KXINX-26DEC30H1600-B7387/candlesticks?start_ts=1798639200&end_ts=1798642800&period_interval=1",
-        "smile": 0.2739253911661762,
+        "smile": 0.29643793243583383,
         "smileDate": "2026-12-29",
         "smileSource": "https://chartexchange.com/symbol/opra-spxw20261230c7395/historical/",
         "openingSpot": 7397.32,
-        "openingVix": 7.61
+        "openingVix": 7.61,
+        "priorVix": 10.46,
+        "smileCount": 8
       },
       {
         "name": "KXINX-26DEC30H1600-B7412",
@@ -621,11 +624,13 @@ const datedChecks = {
         "ask": 0.35604892966360857,
         "timing": "Weighted minutes",
         "bookSource": "https://external-api-read.kalshi.com/trade-api/v2/series/KXINX/markets/KXINX-26DEC30H1600-B7412/candlesticks?start_ts=1798639200&end_ts=1798642800&period_interval=1",
-        "smile": 0.2895784267801895,
+        "smile": 0.3118830655311135,
         "smileDate": "2026-12-29",
         "smileSource": "https://chartexchange.com/symbol/opra-spxw20261230c7395/historical/",
         "openingSpot": 7397.32,
-        "openingVix": 7.61
+        "openingVix": 7.61,
+        "priorVix": 10.46,
+        "smileCount": 8
       }
     ],
     "history": [
@@ -707,7 +712,15 @@ const datedChecks = {
             "legs": [
               "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC23H1600-T7374.9999/candlesticks?start_ts=1798034400&end_ts=1798038000&period_interval=1",
               "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC23H1600-T7399.9999/candlesticks?start_ts=1798034400&end_ts=1798038000&period_interval=1"
-            ]
+            ],
+            "priorVix": 13.03,
+            "smileCount": 11,
+            "smile": 0.06315717544980796,
+            "smileDate": "2026-12-22",
+            "smileForward": 7317.084191724869,
+            "openingSpot": 7316.93,
+            "openingVix": 11.16,
+            "smileSource": "https://chartexchange.com/symbol/opra-spxw20261223c7320/historical/"
           },
           {
             "total": 1,
@@ -719,7 +732,15 @@ const datedChecks = {
             "legs": [
               "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC23H1600-T7399.9999/candlesticks?start_ts=1798034400&end_ts=1798038000&period_interval=1",
               "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC23H1600-T7424.9999/candlesticks?start_ts=1798034400&end_ts=1798038000&period_interval=1"
-            ]
+            ],
+            "priorVix": 13.03,
+            "smileCount": 11,
+            "smile": 0.020980838716073792,
+            "smileDate": "2026-12-22",
+            "smileForward": 7317.084191724869,
+            "openingSpot": 7316.93,
+            "openingVix": 11.16,
+            "smileSource": "https://chartexchange.com/symbol/opra-spxw20261223c7320/historical/"
           }
         ]
       },
@@ -744,7 +765,9 @@ const datedChecks = {
               "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC24H1300-T7374.9999/candlesticks?start_ts=1798120800&end_ts=1798124400&period_interval=1",
               "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC24H1300-T7399.9999/candlesticks?start_ts=1798120800&end_ts=1798124400&period_interval=1"
             ],
-            "smile": 0.29942232998277785,
+            "priorVix": 12.42,
+            "smileCount": 8,
+            "smile": 0.33367693859477293,
             "smileDate": "2026-12-23",
             "smileForward": 7396.433927096024,
             "openingSpot": 7396.35,
@@ -769,7 +792,9 @@ const datedChecks = {
               "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC24H1300-T7399.9999/candlesticks?start_ts=1798120800&end_ts=1798124400&period_interval=1",
               "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC24H1300-T7424.9999/candlesticks?start_ts=1798120800&end_ts=1798124400&period_interval=1"
             ],
-            "smile": 0.29721213812671027,
+            "priorVix": 12.42,
+            "smileCount": 8,
+            "smile": 0.32414484104780056,
             "smileDate": "2026-12-23",
             "smileForward": 7396.433927096024,
             "openingSpot": 7396.35,
@@ -799,7 +824,9 @@ const datedChecks = {
               "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC28H1600-T7374.9999/candlesticks?start_ts=1798466400&end_ts=1798470000&period_interval=1",
               "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC28H1600-T7399.9999/candlesticks?start_ts=1798466400&end_ts=1798470000&period_interval=1"
             ],
-            "smile": 0.2365118032373656,
+            "priorVix": 11.19,
+            "smileCount": 8,
+            "smile": 0.2723976383693514,
             "smileDate": "2026-12-24",
             "smileForward": 7395.1558369159475,
             "openingSpot": 7395,
@@ -824,7 +851,9 @@ const datedChecks = {
               "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC28H1600-T7399.9999/candlesticks?start_ts=1798466400&end_ts=1798470000&period_interval=1",
               "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC28H1600-T7424.9999/candlesticks?start_ts=1798466400&end_ts=1798470000&period_interval=1"
             ],
-            "smile": 0.23787594878797058,
+            "priorVix": 11.19,
+            "smileCount": 8,
+            "smile": 0.26882886615538254,
             "smileDate": "2026-12-24",
             "smileForward": 7395.1558369159475,
             "openingSpot": 7395,
@@ -854,7 +883,9 @@ const datedChecks = {
               "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC29H1600-T7374.9999/candlesticks?start_ts=1798552800&end_ts=1798556400&period_interval=1",
               "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC29H1600-T7399.9999/candlesticks?start_ts=1798552800&end_ts=1798556400&period_interval=1"
             ],
-            "smile": 0.2260067075331923,
+            "priorVix": 10.33,
+            "smileCount": 8,
+            "smile": 0.2351822591998533,
             "smileDate": "2026-12-28",
             "smileForward": 7407.006086634332,
             "openingSpot": 7406.85,
@@ -877,7 +908,9 @@ const datedChecks = {
               "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC29H1600-T7399.9999/candlesticks?start_ts=1798552800&end_ts=1798556400&period_interval=1",
               "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC29H1600-T7424.9999/candlesticks?start_ts=1798552800&end_ts=1798556400&period_interval=1"
             ],
-            "smile": 0.2965391950708129,
+            "priorVix": 10.33,
+            "smileCount": 8,
+            "smile": 0.3179842715621384,
             "smileDate": "2026-12-28",
             "smileForward": 7407.006086634332,
             "openingSpot": 7406.85,
@@ -907,7 +940,9 @@ const datedChecks = {
               "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC30H1600-T7374.9999/candlesticks?start_ts=1798639200&end_ts=1798642800&period_interval=1",
               "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC30H1600-T7399.9999/candlesticks?start_ts=1798639200&end_ts=1798642800&period_interval=1"
             ],
-            "smile": 0.2739253911661762,
+            "priorVix": 10.46,
+            "smileCount": 8,
+            "smile": 0.29643793243583383,
             "smileDate": "2026-12-29",
             "smileForward": 7397.4758858059595,
             "openingSpot": 7397.32,
@@ -932,7 +967,9 @@ const datedChecks = {
               "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC30H1600-T7399.9999/candlesticks?start_ts=1798639200&end_ts=1798642800&period_interval=1",
               "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC30H1600-T7424.9999/candlesticks?start_ts=1798639200&end_ts=1798642800&period_interval=1"
             ],
-            "smile": 0.2895784267801895,
+            "priorVix": 10.46,
+            "smileCount": 8,
+            "smile": 0.3118830655311135,
             "smileDate": "2026-12-29",
             "smileForward": 7397.4758858059595,
             "openingSpot": 7397.32,

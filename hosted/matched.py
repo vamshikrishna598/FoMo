@@ -147,9 +147,18 @@ def opening_ranges(day,get,anchor,*,hour=None,partial=False):
                 raise
             logging.warning('Range trades unavailable for %s (%s)',ticker,type(exc).__name__)
             info=dict(total=None,matched=0,inside=0)
+        # Diagnostic only. Keep the closing quotes of the minute ending
+        # at 09:30 ET separate from the fill-weighted replication.
+        try:
+            info['openReplication']=replicated_range(books[low][0][start],books[low+25][0][start])[0]
+        except (KeyError,ValueError):
+            pass
         info.update(bookSource=quote_url,ticker=ticker,source=url,legs=[books[low][1],books[low+25][1]])
         reports.append(info)
     return reports
+
+
+SMILE_FIELDS=('smile','smileDate','smileSource','openingSpot','openingVix','priorVix','smileCount')
 
 
 def range_rows(reports):
@@ -165,7 +174,7 @@ def range_rows(reports):
         else:
             row['timing']='Partial book'
         if 'smile' in r:
-            row.update({key:r[key] for key in ('smile','smileDate','smileSource','openingSpot','openingVix')})
+            row.update({key:r[key] for key in SMILE_FIELDS})
         checks.append(row)
     return checks
 
@@ -190,7 +199,8 @@ def daily_ranges(day,get):
             row['issue']=('Trades unavailable' if total is None else
                           'No trades in window' if total==0 else 'No valid threshold pair')
             if 'smile' in r:
-                row.update({k:r[k] for k in ('smile','smileDate','smileSource','openingSpot','openingVix')})
+                row.update({k:r[k] for k in SMILE_FIELDS})
+        row['openReplication']=r.get('openReplication')
         row.update(opening=True,interval=f'[{low:,}, {low+25:,})',observed=r.get('observed',0))
         if 'smileIssue' in r:
             row['smileIssue']=r['smileIssue']
@@ -204,13 +214,13 @@ def opening_card(day,rows):
                next((r for r in rows if r['matched']),None))
     sources={'SPX history':OPEN_URL,'VIX1D open':VOL_URL}
     inputs=['Fixed $25 ranges · same-day close · 09:30–10:00 ET trades',
-            'Prior-session SPXW marks · SPX and VIX1D opening levels',
+            'Prior SPXW smile · re-centred at the opening forward',
             'Assumed rate 4.34% · yield 1.50%']
     forecast=next((r for r in rows if 'smile' in r),None)
     if forecast:
-        inputs.append(f"SPXW {forecast['smileDate']} · SPX {forecast['openingSpot']:.2f} · VIX1D {forecast['openingVix']:.2f}%")
+        inputs.append(f"{forecast['smileCount']} SPXW marks on {forecast['smileDate']} · SPX {forecast['openingSpot']:.2f} · VIX1D {forecast['priorVix']:.2f}% close to {forecast['openingVix']:.2f}% open")
         sources['SPXW near-ATM call']=forecast['smileSource']
-    note=('Opening estimate using the prior SPXW smile adjusted to the SPX and VIX1D opens. '
+    note=('The prior SPXW smile moves with the VIX1D open divided by its prior close. '
           'The estimate stays fixed while Kalshi prices change during the first 30 minutes.')
     fields=dict(opening=True,checks=rows,checkNote=RANGE_NOTE)
     if first is None:
@@ -237,12 +247,14 @@ def retain_opening(old,new):
         def coverage(r):
             return r['matched'],r['observed'],r['total'] is not None
         row=dict(max((now,prior),key=coverage))
+        if row.get('openReplication') is None:
+            row['openReplication']=prior.get('openReplication') if now.get('openReplication') is None else now['openReplication']
         forecast=now if 'smile' in now else prior
-        if 'smile' in forecast and now.get('smileIssue')!='Outside fitted strikes':
-            row.update({k:forecast[k] for k in ('smile','smileDate','smileSource','openingSpot','openingVix')})
+        if all(k in forecast for k in SMILE_FIELDS) and now.get('smileIssue')!='Outside fitted strikes':
+            row.update({k:forecast[k] for k in SMILE_FIELDS})
             row.pop('smileIssue',None)
         else:
-            for key in ('smile','smileDate','smileSource','openingSpot','openingVix'):
+            for key in SMILE_FIELDS:
                 row.pop(key,None)
             row['smileIssue']=now['smileIssue']
         rows.append(row)

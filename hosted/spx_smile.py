@@ -82,7 +82,7 @@ class Smile:
         return float(self.discount*prob)
 
 
-def fit(center,marks,days,rate=.0434):
+def fit(center,marks,days,rate=.0434,*,extra=()):
     if len(marks)!=len(WINGS) or not all(isfinite(v) and v>0 for v in marks) or not 1<=days<=7:
         raise ValueError('Missing or invalid SPXW observations')
     discount=exp(-rate*days/365)
@@ -90,7 +90,12 @@ def fit(center,marks,days,rate=.0434):
     if abs(f-center)>=25:
         raise ValueError('Unreliable near-ATM parity')
     x=[]; w=[]
-    for (side,offset),price in zip(WINGS,marks):
+    points=list(zip(WINGS,marks))
+    for offset,price in extra:
+        if abs(offset) not in (100,125,150) or not isfinite(price) or price<=0:
+            raise ValueError('Invalid additional strike')
+        points.append((('c' if offset>0 else 'p',offset),price))
+    for (side,offset),price in points:
         if offset==0 and side!=('c' if f<=center else 'p'):
             continue
         k=center+offset
@@ -98,7 +103,7 @@ def fit(center,marks,days,rate=.0434):
         w.append(brentq(lambda z:black(f,k,z,side)-price/discount,1e-7,.5))
     # Fit in log-forward moneyness, centered and scaled internally by Polynomial.fit.
     coef=np.polynomial.Polynomial.fit(x,w,2).convert().coef
-    smile=Smile(f,discount,tuple(map(float,coef)),center-75,center+75)
+    smile=Smile(f,discount,tuple(map(float,coef)),min(center+o for (_,o),_ in points),max(center+o for (_,o),_ in points))
     tails=np.array([smile.tail(k) for k in np.linspace(smile.lo,smile.hi,601)])
     if not np.all((tails>=0)&(tails<=1)) or (np.diff(tails)>1e-10).any():
         raise ValueError('Smile fails probability or convexity checks')
@@ -110,10 +115,34 @@ def load_marks(expiry,previous,center,get):
             for side,off in WINGS]
 
 
-def attach(reports,day,previous,center,marks,spot,vix1d,hour):
+def attach(reports,day,previous,center,marks,spot,vix1d,hour,prior_vix,*,get=None,extra=()):
     expiry=date.fromisoformat(day)
-    prior=fit(center,marks,(expiry-previous).days)
-    smile=opening_smile(prior,spot,vix1d,hour)
+    def build(wings):
+        prior=fit(center,marks,(expiry-previous).days,extra=wings)
+        return opening_smile(prior,spot,vix1d,hour,prior_vix)
+
+    # Extend only the unsupported side, using observed quotes, never extrapolation.
+    smile=build(())
+    used=[]
+    saved=dict(extra)
+    for sign in (-1,1):
+        for step in (100,125,150):
+            if (smile.lo<=7375 if sign<0 else smile.hi>=7425):
+                break
+            offset=sign*step
+            try:
+                if get is None:
+                    price=saved[offset]
+                else:
+                    side='p' if sign<0 else 'c'
+                    k=center+offset
+                    price=prior_mark(get(quote_url(expiry,side,k)),expiry,previous,side,k)
+                trial=used+[(offset,price)]
+                smile=build(trial)
+                used=trial
+            except (KeyError,ValueError,OSError,ArithmeticError):
+                logging.info('Extra SPXW wing unavailable at %s',center+offset)
+                break
     for row in reports:
         code=row['ticker']
         if not code.startswith(f'KXINX-{expiry:%y%b%d}'.upper()):
@@ -121,6 +150,8 @@ def attach(reports,day,previous,center,marks,spot,vix1d,hour):
         low=int(code.split('-B')[1])-12
         if low<smile.lo or low+25>smile.hi:
             continue
+        row['priorVix']=prior_vix
+        row['smileCount']=len(WINGS)+len(used)
         row['smile']=smile.price(low,low+25)
         row['smileDate']=previous.isoformat()
         row['smileForward']=smile.forward
@@ -158,14 +189,18 @@ def enrich(reports,day,get):
         spot=index_level(table,expiry,2)
         center=round(index_level(table,prev,1)/5)*5
         reason='VIX1D open unavailable'
-        vix=next(float(r['OPEN']) for r in csv.DictReader(get(VOL_URL).decode('utf-8-sig').splitlines())
-                 if r['DATE']==expiry.strftime('%m/%d/%Y'))
+        levels={r['DATE']:r for r in csv.DictReader(get(VOL_URL).decode('utf-8-sig').splitlines())}
+        vix=float(levels[expiry.strftime('%m/%d/%Y')]['OPEN'])
         if not isfinite(vix) or vix<=0:
+            raise ValueError(reason)
+        reason='Prior VIX1D close unavailable'
+        prior_vix=float(levels[prev.strftime('%m/%d/%Y')]['CLOSE'])
+        if not isfinite(prior_vix) or prior_vix<=0:
             raise ValueError(reason)
         reason='Prior SPXW marks unavailable'
         marks=load_marks(expiry,prev,center,get)
         reason='Smile fit rejected'
-        attach(reports,day,prev,center,marks,spot,vix,hour)
+        attach(reports,day,prev,center,marks,spot,vix,hour,prior_vix,get=get)
         reason='Outside fitted strikes'
     except Exception as exc:
         logging.warning('%s (%s)',reason,type(exc).__name__)
@@ -183,17 +218,24 @@ def archived(history):
         x=observations.get(day)
         if x:
             attach(session['ranges'],day,date.fromisoformat(x['previous']),x['center'],
-                   x['marks'],x['spot'],x['vix1d'],13 if day=='2026-12-24' else 16)
+                   x['marks'],x['spot'],x['vix1d'],13 if day=='2026-12-24' else 16,
+                   x['prior_vix'],extra=x.get('extra',()))
 
 
-def opening_smile(prior,spot,vix1d,hour,rate=.0434,yield_=.015):
-    """Sticky standardized log-moneyness. VIX1D is a volatility-level proxy."""
-    if not 0<spot or not 0<vix1d or hour not in (13,16):
+def opening_smile(prior,spot,vix1d,hour,prior_vix,rate=.0434,yield_=.015):
+    """Keep the actual same-expiry ATM / index basis at standardized moneyness.
+
+    At the prior session's end VIX1D has rolled into today's expiry. The
+    close and open share the same remaining business minutes. Use only the
+    index return as a proxy for the overnight change in total deviation.
+    Calendar time still enters forward carry and discounting.
+    """
+    if not all(isfinite(x) and x>0 for x in (spot,vix1d,prior_vix)) or hour not in (13,16):
         raise ValueError('Invalid opening inputs')
     minutes=(hour-9.5)*60
     years=minutes/(365*1440)
     f=spot*exp((rate-yield_)*years)
-    scale=(vix1d/100)*sqrt(minutes/(405*252))/prior.coef[0]
+    scale=vix1d/prior_vix
     a,b,c=prior.coef
     updated=Smile(f,exp(-rate*years),(scale*a,b,c/scale),
                   f*(prior.lo/prior.forward)**scale,f*(prior.hi/prior.forward)**scale)

@@ -66,7 +66,15 @@ exchange-calendars as in the existing snapshot setup.
 
 The opening estimate fits the prior SPXW smile from eight public ChartExchange
 contract references and adjusts it with the dated SPX open from Investing.com
-and VIX1D open from Cboe. It is reconstructed after the session and remains
+and the ratio of the Cboe VIX1D open to its prior session close. At the
+prior close the volatility index has rolled to the target expiry. This proxy
+preserves the fitted ATM-to-index basis while scaling total standard deviation
+at fixed standardized log-moneyness. Short-session time is already reflected
+in the same-expiry premiums. VIX1D blends maturities at the open, so changes
+in that basis remain a source of error. The model may add up to three
+observed strikes on each unsupported wing, 25 points apart. It rejects
+extrapolation. The 09:30 replication is a separate diagnostic, never an input.
+The opening forecast is reconstructed after the session and remains
 fixed across the window. The dashboard omits it if a required input is missing,
 the fit fails or the range falls outside the supported strikes.
 
