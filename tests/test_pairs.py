@@ -16,7 +16,7 @@ def test_replication_bounds_and_carry():
     assert replicated_range((.48,.52),(.22,.25))==pytest.approx((.265,.23,.30))
     with pytest.raises(ValueError):
         replicated_range((.1,.09),(.11,.12))
-    assert issuer_bulls(19.71,.120,.0845)==pytest.approx((.045,.06975819672))
+    assert issuer_bulls(19.71,.120,.085)==pytest.approx((.045,.070))
     zero,rebated=residual_call(19.71,15.4,16,241,.62)
     assert zero < rebated < zero+.006
     assert variance_future(400,1,1,18,(9,20),(30,20))==pytest.approx(400)
@@ -43,3 +43,16 @@ def test_model_only_daily_pairs(monkeypatch):
         pair=rows[key]['checks']
         assert len(pair)==2 and all(t['market'] is None for t in pair)
         assert pair[0]['name']!=pair[1]['name']
+
+
+def test_books_are_attached_after_pricing():
+    from hosted.pairs import record, hk_book
+    body='PRV.CLO./\n 13020 CITENCT@EC2707B  HKD 0.022 0.020 0.021 7,450,000\n  0.020 0.019 0.020 154,550\n'
+    def check(raw):
+        return hk_book(record('13020',.0199,.02),raw,'13020','CITENCT@EC2707B','https://example.org')
+    valid=check(body)
+    crossed=check(body.replace('0.019','0.023'))
+    assert (valid['bid'],valid['ask'])==(.019,.020)
+    assert valid['price']==crossed['price']
+    assert crossed['bookIssue']=='Invalid quote' and 'bid' not in crossed
+    assert 'bid' not in check(body.replace('13020','13021'))

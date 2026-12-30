@@ -19,6 +19,27 @@ def record(name, price, trade=None, quality="Trade", url=""):
     return dict(name=name, price=float(price), market=trade, quality=quality, url=url)
 
 
+def attach_book(row, bid, ask, timing, source):
+    """Attach the target book after pricing. Missing or invalid books never imply a pass."""
+    if not all(isinstance(n,(float,int)) and isfinite(n) for n in (bid,ask)) or not 0 < bid <= ask:
+        row['bookIssue']='Invalid quote'
+    else:
+        row.update(bid=bid,ask=ask,timing=timing,bookSource=source)
+    return row
+
+
+def hk_book(row, body, code, name, url):
+    section = body.split('PRV.CLO./',1)[-1].split('SALES RECORDS',1)[0]
+    m = re.search(r'^[ *]*'+re.escape(code)+' +'+re.escape(name)+
+                  r' +HKD +\S+ +(\S+)[^\n]*\n +\S+ +(\S+)',section,re.M)
+    if m and '-' not in m.groups():
+        try:
+            return attach_book(row,float(m[2]),float(m[1]),'Close',url)
+        except ValueError:
+            row['bookIssue']='Invalid quote'
+    return row
+
+
 def index_pair(k, d, rate, pairs, chain, url):
     f, v, _ = smile(k, d, rate, [(s,*m) for s,m in pairs.items() if s != k])
     result = []
@@ -115,7 +136,8 @@ def hongkong_pairs(day, raw, quote, url):
             for code,name,k,p in [('13020','CITENCT@EC2707B',465,x),('20540','HUTENCT@EC2707A',418,y)]:
                 try:
                     quote(code,name)
-                    checks.append(record(f'HK {code} · {k} call',p,hk_last(body,code,name),url=url))
+                    row = record(f'HK {code} · {k} call',p,hk_last(body,code,name),url=url)
+                    checks.append(hk_book(row,body,code,name,url))
                 except ValueError:
                     continue
             if checks:
@@ -177,7 +199,8 @@ def sg_checks(day, body, quote, url):
     checks = []
     for (code,name),p in zip([('56804','SG#LENOVRC2708F'),('61232','SG#LENOVRC2710D')],prices):
         quote(code,name)
-        checks.append(record('HK '+code,p,hk_last(body,code,name),'Issuer estimate',url))
+        row = record('HK '+code,p,hk_last(body,code,name),'Issuer estimate',url)
+        checks.append(hk_book(row,body,code,name,url))
     return checks
 
 
@@ -213,7 +236,12 @@ def spy_checks(book, get):
                 continue
             match = re.search(r'class="cx-pb-time">'+re.escape(stamp)+r'</span>.{0,220}?title="Last Price">([\d.]+)<',body,re.S)
             if match:
-                result.append(record(f'SPY {k:g} {side} · {target["expiry"]}',price,float(match[1]),url=url))
+                row = record(f'SPY {k:g} {side} · {target["expiry"]}',price,float(match[1]),url=url)
+                mark = target if side==target['option_type'] else target.get('opposite')
+                if mark:
+                    attach_book(row,mark.get('bid'),mark.get('ask'),'EOD',
+                                'https://www.dolthub.com/repositories/post-no-preference/options')
+                result.append(row)
         except Exception as exc:
             logging.info('SPY trade unavailable: %s',type(exc).__name__)
     return result

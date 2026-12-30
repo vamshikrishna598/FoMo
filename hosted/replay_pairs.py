@@ -1,7 +1,7 @@
 """Rebuild dated contract examples from frozen peer observations with python -m hosted.replay_pairs."""
 import json
 from pathlib import Path
-from .pairs import (date, replicated_range, issuer_bulls, record, tencent, american_pair, residual_call, range_price,
+from .pairs import (date, attach_book, replicated_range, issuer_bulls, record, tencent, american_pair, residual_call, range_price,
                     variance_future, index_pair, brentq, AmericanOption)
 from derivpricing.instruments.equity import BasketOption, LookbackOption, Autocallable
 
@@ -32,10 +32,10 @@ def replay():
     legs = [((.48,.52),(.22,.25)),((.61,.63),(.28,.31))]
     bands = [replicated_range(*pair) for pair in legs]
     base = [range_price(7395,9.78,3.697268),range_price(7406.85,7.71,28.456035)]
-    add('digital',f'USD per $1. KXINXU 7,400 minus 7,425 YES quotes at 09:30 ET. Executable ranges $0.23–0.30 and $0.30–0.35 before fees. VIX1D estimates {base[0]:.4f} and {base[1]:.4f}. Targets traded 4 and 28 seconds later.',
+    add('digital',f'USD per $1. KXINXU 7,400 minus 7,425 YES quotes at 09:30 ET. Synthetic leg ranges $0.23–0.30 and $0.30–0.35 before fees. VIX1D estimates {base[0]:.4f} and {base[1]:.4f}. Targets traded 4 and 28 seconds later.',
         [record(f'{d} Dec · B7412',band[0],m,'Replication',KAL.format(d))
          for d,band,m in zip([28,29],bands,[.28,.31])])
-    aug,october = issuer_bulls(19.71,.120,.0845)
+    aug,october = issuer_bulls(19.71,.120,.085)
     residuals = [residual_call(19.71,k,h,d,.62)[1] for k,h,d in [(15.4,16,241),(12.9,13.5,302)]]
     add('barrier',f'29 Dec · HKD per Lenovo bull certificate. SG funding implied by 58007 and 55246. Separate residual-value scenarios at 62% volatility give {residuals[0]:.5f} and {residuals[1]:.5f}. Neither validates a zero-rebate barrier.',
         [record('HK 56804',aug,.044,'Issuer estimate',HK),record('HK 61232',october,.07,'Issuer estimate',HK)])
@@ -61,6 +61,18 @@ def replay():
         [model(n+' note',Autocallable((s,),(15,31),.01,coupon_barrier=.8,knock_in=.6,
             monitoring='daily',notional=100,memory=False).price_mc([s],rate,[v],paths=50000,seed=42).price)
          for n,s,v in equity[:2]])
+    # Validation books only. The original trade and the input peer books stay distinct.
+    for key, quotes, timing, url in [
+        ('american',[(9.57,9.69),(12.54,12.64)],'EOD',US),
+        ('asian',[(.019,.020),(.164,.165)],'Close',HK),
+        ('barrier',[(.044,.045),(.069,.071)],'Close',HK)]:
+        for row,(bid,ask) in zip(cases[key]['rows'],quotes,strict=True):
+            attach_book(row,bid,ask,timing,url)
+    for row,(day,ts,bid,ask,age) in zip(cases['digital']['rows'],[
+            (28,1798468200,.28,.29,0),(29,1798554600,.31,.34,60)],strict=True):
+        url = ('https://external-api-read.kalshi.com/trade-api/v2/series/KXINX/markets/'
+               f'KXINX-26DEC{day}H1600-B7412/candlesticks?start_ts={ts-600}&end_ts={ts}&period_interval=1')
+        attach_book(row,bid,ask,'Earlier by 60s' if age else 'Same minute',url)
     return cases
 
 

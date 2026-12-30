@@ -23,3 +23,13 @@
 
 #comparison .session-tools{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;align-items:center;border-top:1px solid #deebed;padding-top:14px;margin-top:16px}
 #comparison .session-tools button{font-size:13px;padding:7px 12px}
+#comparison .priceScroll{overflow-x:auto;margin:10px 0 12px}
+#comparison .priceScroll table{width:100%;border-collapse:collapse;font-size:13px;line-height:1.4}
+#comparison .priceScroll :is(th,td){padding:10px 8px;text-align:right;border-bottom:1px solid #dfe6ec;white-space:nowrap}
+#comparison .priceScroll :is(th,td):first-child{text-align:left}
+#comparison .priceScroll th{background:#f1f5f9;font-weight:600}
+#comparison .priceScroll .badge{display:inline-block;font-size:12px;padding:5px 8px}
+#comparison .breach{color:#9b291f;background:#fcebe8;font-weight:600}
+#comparison .neutral{background:#eef2fa;color:#304862}
+#comparison .checkLimits{color:#385067;font-size:13px;line-height:1.6;margin:10px 0 18px}
+#comparison .paired .eyebrow{margin-top:16px}

@@ -96,6 +96,13 @@ def build_one(symbol, day, spot, chain, curve):
         for row in accepted:
             mark = marks[row["strike"], row["option_type"]]
             row.update(bid=float(mark.bid), ask=float(mark.ask))
+            # Preserve the opposite target book for display only, outside the IV fit.
+            if symbol == 'SPY' and row['option_type'] == 'put':
+                other = marks.get((row['strike'],'call'))
+                if other is not None and pd.notna(other.bid) and pd.notna(other.ask):
+                    bid, ask = float(other.bid), float(other.ask)
+                    if 0 < bid <= ask < float('inf'):
+                        row['opposite'] = dict(bid=bid,ask=ask)
         rows.extend(accepted)
     calibrate(rows)
     if not surface_ready(rows):
