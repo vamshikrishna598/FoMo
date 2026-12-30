@@ -1,0 +1,37 @@
+name: DJX five-session capture
+on:
+  push:
+    branches: [automation/djx-five-sessions]
+  workflow_dispatch:
+  schedule:
+    - cron: '17 14 31 12 *'
+    - cron: '37 17 31 12 *'
+    - cron: '17 14 4-7 1 *'
+    - cron: '37 17 4-7 1 *'
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 285
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify parsers and clock filters
+        run: python3 -m unittest discover -s capture
+      - name: Check provider connectivity
+        if: github.event_name == 'push'
+        run: python3 capture/probe.py
+      - name: Collect only inside the five configured dates
+        if: github.event_name != 'push'
+        env:
+          WINDOW: ${{ github.event.schedule }}
+        run: python3 capture/djx.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: djx-${{ github.run_id }}-${{ github.run_attempt }}
+          path: sealed/*.cms
+          if-no-files-found: ignore
+          retention-days: 30
