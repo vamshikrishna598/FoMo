@@ -42,6 +42,11 @@ function assessPrice(key,row){
 }
 function displayCheck(key, c=comparisons[key]){
   const target=$('comparison'), live=typeof startDesk==='function';
+  if(key==='digital'&&c.opening){
+    target.replaceChildren();
+    contractChecks(target,key,c);
+    return;
+  }
   const value=x=>x==null?'—':Number(x).toFixed(Math.abs(x)<1?5:3);
   const gap=c.skip||c.market==null||c.price==null?null:c.price-c.market;
   const pct=gap==null?null:100*gap/c.market;
@@ -158,7 +163,7 @@ function contractChecks(target,key,card){
     const diff=tr.insertCell();
     if(!Number.isFinite(x.smile)){val.textContent='—';diff.textContent='—';return}
     linked(val,x.smile.toFixed(5),x.smileSource);
-    val.title=x.intraday?'Intraday SPXW · oldest option quote '+x.maxAge+'s before fill':'SPXW reference '+x.smileDate+' · SPX open '+x.openingSpot+' · VIX1D open '+x.openingVix;
+    val.title='SPXW reference '+x.smileDate+' · SPX open '+x.openingSpot+' · VIX1D open '+x.openingVix;
     const gap=x.market>0?100*(x.smile/x.market-1):null;
     diff.textContent=signedGap(gap);
     if(gap!=null&&Math.abs(gap)>priceLimits.digital[1]+1e-9)diff.className='breach';
@@ -180,12 +185,6 @@ function contractChecks(target,key,card){
       const tr=body.insertRow();
       linked(tr.insertCell(),row.name,row.url);
       if(binary)smileCells(tr,row);
-      if(row.intraday&&!row.matched){
-        const reason=tr.insertCell();
-        reason.colSpan=columns.length-3;
-        reason.textContent=row.total?'No trades with complete synchronized quotes':'No trades in window';
-        continue;
-      }
       tr.insertCell().textContent=fmt(row.price);
       tr.insertCell().textContent=a.tradeGap==null?'—':fmt(row.market);
       const diff=tr.insertCell();
@@ -203,14 +202,64 @@ function contractChecks(target,key,card){
       linked(line,'Lower leg',row.legs?.[0]);line.append(' · ');linked(line,'Upper leg',row.legs?.[1]);
     }
   };
-  add(group,'h2','Contract checks');
+  add(group,'h2',card.opening?'SPX binary ranges · '+card.date:'Contract checks');
   add(group,'p',limitText(key)).className='checkLimits';
-  if(key==='digital'&&!card.intraday)add(group,'p','Opening forecast only · no synchronized capture verified. USD per $1. The opening estimate uses the prior SPXW smile with the SPX and VIX1D opens. Replication uses independent threshold quotes before each fill. Gaps compare both with matched trades from 09:30–10:00 ET. A dash means inputs were missing or strikes fell outside the fit.');
-  const fresh=Array.isArray(card.checks)?card.checks.filter(r=>r&&(r.intraday||Number.isFinite(r.price)&&r.price>=0)).slice(0,2):[];
+  if(card.opening){
+    add(group,'p','Opening forecast · '+card.note);
+    add(group,'small','USD per $1 payout · 09:30–10:00 ET · Gaps use matched trade VWAP. The opening estimate is asynchronous.');
+    const wrap=add(group,'div','');
+    wrap.className='priceScroll';wrap.tabIndex=0;
+    const table=add(wrap,'table','');
+    table.setAttribute('aria-label','SPX opening comparisons');
+    const head=table.createTHead().insertRow();
+    for(const title of ['SPX range','Data quality','Opening model','Model gap','Replication','Rep. gap','Trade VWAP','Target bid / ask','Rep. vs spread'])
+      add(head,'th',title).scope='col';
+    const body=table.createTBody();
+    const fmt=x=>Number.isFinite(x)?x.toFixed(5):'—';
+    for(const row of card.checks){
+      const tr=body.insertRow(),a=assessPrice(key,row);
+      linked(tr.insertCell(),row.interval,row.url);
+      const quality=tr.insertCell();
+      quality.style.textAlign='left';
+      const complete=row.matched&&row.total===row.matched&&row.observed===row.matched;
+      const label=!row.matched?row.issue:!complete?'Partial coverage':row.smileIssue?'Replication only':a.wide?'Wide spread':'Full coverage';
+      add(quality,'span',label).className='badge '+(complete&&!a.wide&&!row.smileIssue?'pass':'review');
+      quality.append(document.createElement('br'));
+      add(quality,'small',row.smileIssue||'Prior smile · '+row.smileDate);
+      if(row.total!=null){
+        quality.append(document.createElement('br'));
+        add(quality,'small',row.matched+'/'+row.total+' trades matched · '+row.observed+' with target quotes'+(a.wide&&label!=='Wide spread'?' · Wide':''));
+      }
+      smileCells(tr,row);
+      tr.insertCell().textContent=fmt(row.price);
+      const gap=tr.insertCell();
+      gap.textContent=signedGap(a.tradeGap);
+      if(a.tradeFlag)gap.className='breach';
+      tr.insertCell().textContent=fmt(row.market);
+      linked(tr.insertCell(),a.book?fmt(row.bid)+' / '+fmt(row.ask):'—',row.bookSource);
+      tr.insertCell().textContent=a.position;
+    }
+    add(group,'p',card.checkNote);
+    const details=add(group,'details','');
+    add(details,'summary','Inputs and market sources');
+    for(const item of card.inputs)add(details,'p',item);
+    for(const [name,url] of Object.entries(card.sources)){
+      linked(details,name,url);details.append(' · ');
+    }
+    for(const row of card.checks){
+      const line=add(details,'p',row.name+' · ');
+      linked(line,'Trades',row.url);
+      if(row.legs)for(const [i,url] of row.legs.entries()){
+        line.append(' · ');linked(line,i?'Upper threshold':'Lower threshold',url);
+      }
+    }
+  }else{
+  if(key==='digital')add(group,'p','Opening forecast only · no synchronized capture verified. USD per $1. The opening estimate uses the prior SPXW smile with the SPX and VIX1D opens. Replication uses independent threshold quotes before each fill. Gaps compare both with matched trades from 09:30–10:00 ET. A dash means inputs were missing or strikes fell outside the fit.');
+  const fresh=Array.isArray(card.checks)?card.checks.filter(r=>r&&Number.isFinite(r.price)&&r.price>=0).slice(0,2):[];
   if(fresh.length)draw(fresh,'Snapshot · '+card.date,card.checkNote||(key==='asian'?'Target quotes are excluded. Strike mismatch remains.':'Trades may predate closing inputs. Both target sides are held out.'));
-  if(card.intraday)add(group,'p','Historical examples below use the prior smile and opening inputs.');
   if(fresh.length<2)draw(saved.rows,'Historical examples · December 2026 · fixed inputs',saved.note);
-    if(saved.history){
+  }
+  if(saved.history){
     const history=add(group,'details','');
     add(history,'summary','Seven-session replay · 21–30 Dec 2026');
     const binary=key==='digital';
@@ -243,7 +292,8 @@ function contractChecks(target,key,card){
   }
   const help=add(group,'details','');
   add(help,'summary','How to read these checks');
-  add(help,'p','Signed gaps use the reference as denominator. The result uses a matched midpoint where available. VWAP means volume-weighted average price. A partial target book cannot supply a matched midpoint. With no matched quote it uses the displayed trade or mark. Trade gaps above tolerance are highlighted separately. Earlier quotes are informational only.');
+  if(card.opening)add(help,'p','Full coverage means every recorded trade had both threshold quotes and a target bid and ask. A wide spread has a half-width above 3% of midpoint. Dashes indicate missing data. Price gaps compare estimates with trades, and the spread check compares replication with the weighted target quotes.');
+  else add(help,'p','Signed gaps use the reference as denominator. The result uses a matched midpoint where available. VWAP means volume-weighted average price. A partial target book cannot supply a matched midpoint. With no matched quote it uses the displayed trade or mark. Trade gaps above tolerance are highlighted separately. Earlier quotes are informational only.');
   add(help,'p','Market consistent requires a direct, aligned quote with the model inside the spread. Wide means the half-spread exceeds the product tolerance. EOD quotes lack confirmed execution-time alignment. Benchmarks cannot validate a different payoff. These examples do not follow ticket edits.');
   target.append(group);
 }

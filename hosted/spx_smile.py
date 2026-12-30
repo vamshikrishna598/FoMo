@@ -83,7 +83,7 @@ class Smile:
 
 
 def fit(center,marks,days,rate=.0434):
-    if len(marks)!=len(WINGS) or not all(isfinite(v) and v>0 for v in marks) or not 0<days<=7:
+    if len(marks)!=len(WINGS) or not all(isfinite(v) and v>0 for v in marks) or not 1<=days<=7:
         raise ValueError('Missing or invalid SPXW observations')
     discount=exp(-rate*days/365)
     f=center+(marks[0]-marks[1])/discount
@@ -133,37 +133,45 @@ OPEN_URL='https://www.investing.com/indices/us-spx-500-historical-data'
 VOL_URL='https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX1D_History.csv'
 
 
-def opening_inputs(expiry,get):
-    # Require a dated, completed daily row. Do not reuse yesterday's open.
-    table=get(OPEN_URL).decode('utf8')
-    stamp=f"{expiry:%b} {expiry.day:02d}, {expiry.year}"
+def index_level(table,session,column):
     for row in re.findall(r'<tr\b[^>]*>(.*?)</tr>',table,re.S):
         fields=[' '.join(re.sub('<[^>]*>',' ',v).split())
                 for v in re.findall(r'<td\b[^>]*>(.*?)</td>',row,re.S)]
-        if len(fields)>=5 and fields[0]==stamp:
-            spot=float(fields[2].replace(',',''))
-            break
-    else:
-        raise ValueError('Missing SPX open')
-    vol=next(float(r['OPEN']) for r in csv.DictReader(get(VOL_URL).decode().splitlines())
-             if r['DATE']==expiry.strftime('%m/%d/%Y'))
-    return spot,vol
+        if len(fields)>=5 and fields[0] in (session.strftime('%b %d, %Y'),
+                                          f"{session:%b} {session.day}, {session.year}"):
+            level=float(fields[column].replace(',',''))
+            if isfinite(level) and level>0:
+                return level
+    raise ValueError('Missing dated SPX level')
 
 
-def enrich(reports,day,previous_close,get):
-    # Optional source. A missing chain must never suppress the replication.
+def enrich(reports,day,get):
+    """Optional historical forecast. Never infer missing inputs from range trades."""
+    import exchange_calendars as xc
+    cal=xc.get_calendar('XNYS')
+    expiry=date.fromisoformat(day)
+    prev=cal.previous_session(day).date()
+    hour=cal.session_close(day).tz_convert('America/New_York').hour
+    reason='SPX history unavailable'
     try:
-        import exchange_calendars as xc
-        cal=xc.get_calendar('XNYS')
-        expiry=date.fromisoformat(day)
-        prev=cal.previous_session(day).date()
-        hour=cal.session_close(day).tz_convert('America/New_York').hour
-        center=round(previous_close/5)*5
-        spot,vix1d=opening_inputs(expiry,get)
+        table=get(OPEN_URL).decode('utf8')
+        spot=index_level(table,expiry,2)
+        center=round(index_level(table,prev,1)/5)*5
+        reason='VIX1D open unavailable'
+        vix=next(float(r['OPEN']) for r in csv.DictReader(get(VOL_URL).decode('utf-8-sig').splitlines())
+                 if r['DATE']==expiry.strftime('%m/%d/%Y'))
+        if not isfinite(vix) or vix<=0:
+            raise ValueError(reason)
+        reason='Prior SPXW marks unavailable'
         marks=load_marks(expiry,prev,center,get)
-        attach(reports,day,prev,center,marks,spot,vix1d,hour)
+        reason='Smile fit rejected'
+        attach(reports,day,prev,center,marks,spot,vix,hour)
+        reason='Outside fitted strikes'
     except Exception as exc:
-        logging.warning('SPXW forecast omitted (%s)',type(exc).__name__)
+        logging.warning('%s (%s)',reason,type(exc).__name__)
+    for row in reports:
+        if 'smile' not in row:
+            row['smileIssue']=reason
 
 
 def archived(history):

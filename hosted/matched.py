@@ -2,6 +2,8 @@
 from datetime import date, datetime, time
 from math import isfinite
 import json
+import logging
+from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
 from .pairs import record, replicated_range, index_pair
@@ -51,10 +53,9 @@ def minute_books(payload,ticker):
     return result
 
 
-def score_trades(ticker, trades, start, lower, upper, target=None, *, forecasts=None):
+def score_trades(ticker, trades, start, lower, upper, target=None):
     """One fixed 30-minute window. Use only books completed before each fill."""
     total=matched=inside=0
-    estimate=max_age=0.
     amount=value=actual=bid=ask=0.
     observed=0
     target_bid=target_ask=0.
@@ -81,14 +82,6 @@ def score_trades(ticker, trades, start, lower, upper, target=None, *, forecasts=
         units=float(trade['count_fp'])
         if not (0<px<1 and isfinite(units) and units>0):
             continue
-        if forecasts is not None:
-            # All three columns must share the exact same fills and weights.
-            eligible=[q for q in forecasts if q['last']<ts and ts-q['first']<=60]
-            if not eligible:
-                continue
-            q=max(eligible,key=lambda x:x['last'])
-            estimate+=units*q['model']
-            max_age=max(max_age,ts-q['first'])
         amount+=units
         matched+=1
         inside+=int(lo-1e-10<=px<=hi+1e-10)
@@ -106,44 +99,55 @@ def score_trades(ticker, trades, start, lower, upper, target=None, *, forecasts=
         if observed==matched:
             stats.update(bid=target_bid/amount,ask=target_ask/amount)
         stats['observed']=observed
-        if forecasts is not None:
-            stats.update(smile=estimate/amount,maxAge=round(max_age,3))
     return stats
 
 
-def opening_ranges(day,get,anchor,*,hour=None,forecasts=None):
-    """Two adjacent $25 intervals. Anchor is fixed before observing range prices."""
+def trades_in_window(get,url):
+    result=[]
+    cursor=''
+    for _ in range(20):
+        payload=json.loads(get(url+('&cursor='+quote(cursor,safe='') if cursor else '')))
+        result.extend(payload['trades'])
+        cursor=payload.get('cursor')
+        if not cursor:
+            return result
+    raise ValueError('Incomplete trade sample')
+
+
+def opening_ranges(day,get,anchor,*,hour=None,partial=False):
     session=date.fromisoformat(day)
     if hour is None:
         import exchange_calendars as xc
         hour=xc.get_calendar('XNYS').session_close(day).tz_convert(NY).hour
     start=int(datetime.combine(session,time(9,30),tzinfo=NY).timestamp())
     event=session.strftime('%y%b%d').upper()+f'H{hour:02d}00'
-    books={}
-    for strike in (anchor-25,anchor,anchor+25):
-        ticker=f'KXINXU-{event}-T{strike-1}.9999'
-        url=(f'{KAL}/series/KXINXU/markets/{ticker}/candlesticks?'
+
+    def book(series,ticker):
+        url=(f'{KAL}/series/{series}/markets/{ticker}/candlesticks?'
              f'start_ts={start-1800}&end_ts={start+1800}&period_interval=1')
-        books[strike]=(minute_books(json.loads(get(url)),ticker),url)
+        try:
+            return minute_books(json.loads(get(url)),ticker),url
+        except (TypeError,KeyError,ValueError,OSError,AttributeError):
+            if not partial and series=='KXINXU':
+                raise
+            return {},url
+
+    books={k:book('KXINXU',f'KXINXU-{event}-T{k-1}.9999')
+           for k in (anchor-25,anchor,anchor+25)}
     reports=[]
     for low in (anchor-25,anchor):
         ticker=f'KXINX-{event}-B{low+12}'
-        url=f'{KAL}/markets/trades?ticker={ticker}&limit=1000'
-        if forecasts is not None:
-            url+=f'&min_ts={start}&max_ts={start+1800}'
-        payload=json.loads(get(url))
-        if payload.get('cursor'):
-            raise ValueError('Incomplete trade sample')
-        quote_url=(f'{KAL}/series/KXINX/markets/{ticker}/candlesticks?'
-                   f'start_ts={start-1800}&end_ts={start+1800}&period_interval=1')
+        url=f'{KAL}/markets/trades?ticker={ticker}&limit=1000&min_ts={start}&max_ts={start+1800}'
+        target,quote_url=book('KXINX',ticker)
         try:
-            target=minute_books(json.loads(get(quote_url)),ticker)
-        except (KeyError,ValueError,OSError):
-            target={}
-        info=score_trades(ticker,payload['trades'],start,books[low][0],books[low+25][0],target,
-                          forecasts=None if forecasts is None else forecasts[low])
-        info['bookSource']=quote_url
-        info.update(ticker=ticker,source=url,legs=[books[low][1],books[low+25][1]])
+            trades=trades_in_window(get,url)
+            info=score_trades(ticker,trades,start,books[low][0],books[low+25][0],target)
+        except (TypeError,KeyError,ValueError,OSError,AttributeError) as exc:
+            if not partial:
+                raise
+            logging.warning('Range trades unavailable for %s (%s)',ticker,type(exc).__name__)
+            info=dict(total=None,matched=0,inside=0)
+        info.update(bookSource=quote_url,ticker=ticker,source=url,legs=[books[low][1],books[low+25][1]])
         reports.append(info)
     return reports
 
@@ -171,19 +175,75 @@ RANGE_NOTE=('USD per $1 range. Each trade from 09:30 to 10:00 ET uses two indepe
             'trade sizes. The synthetic interval excludes fees and is not the target book.')
 
 
-def daily_ranges(day,get,previous_close):
-    reports=opening_ranges(day,get,25*round(previous_close/25))
-    from .spx_smile import enrich, OPEN_URL, VOL_URL
-    enrich(reports,day,previous_close,get)
-    checks=range_rows(reports)
-    if not checks:
-        return {}
-    row=checks[0]
-    sources={'Range trades':row['url'],'Lower threshold':row['legs'][0],'Upper threshold':row['legs'][1]}
-    if 'smile' in row:
-        sources.update({'SPXW near-ATM call':row['smileSource'],'SPX open':OPEN_URL,'VIX1D open':VOL_URL})
-    result=card(day,'digital','SPX range replication',row['name'],row['price'],
-                [f"Prior SPX close {previous_close:.2f}",f"{row['matched']} of {row['total']} prints matched"],
-                RANGE_NOTE,'USD per $1',sources,row['market'],'Trade VWAP','proxy',
-                checks=checks,checkNote=RANGE_NOTE)
-    return {'digital':result}
+def daily_ranges(day,get):
+    from .spx_smile import enrich
+    reports=opening_ranges(day,get,7400,partial=True)
+    enrich(reports,day,get)
+    rows=[]
+    for low,r in zip((7375,7400),reports,strict=True):
+        n,total=r['matched'],r['total']
+        if n:
+            row=range_rows([r])[0]
+        else:
+            row=dict(name=r['ticker'],url=r['source'],price=None,market=None,
+                     matched=0,total=total,quality='Replication')
+            row['issue']=('Trades unavailable' if total is None else
+                          'No trades in window' if total==0 else 'No valid threshold pair')
+            if 'smile' in r:
+                row.update({k:r[k] for k in ('smile','smileDate','smileSource','openingSpot','openingVix')})
+        row.update(opening=True,interval=f'[{low:,}, {low+25:,})',observed=r.get('observed',0))
+        if 'smileIssue' in r:
+            row['smileIssue']=r['smileIssue']
+        rows.append(row)
+    return {'digital':opening_card(day,rows)}
+
+
+def opening_card(day,rows):
+    from .spx_smile import OPEN_URL,VOL_URL
+    first=next((r for r in rows if r['matched'] and 'smile' in r),
+               next((r for r in rows if r['matched']),None))
+    sources={'SPX history':OPEN_URL,'VIX1D open':VOL_URL}
+    inputs=['Fixed $25 ranges · same-day close · 09:30–10:00 ET trades',
+            'Prior-session SPXW marks · SPX and VIX1D opening levels',
+            'Assumed rate 4.34% · yield 1.50%']
+    forecast=next((r for r in rows if 'smile' in r),None)
+    if forecast:
+        inputs.append(f"SPXW {forecast['smileDate']} · SPX {forecast['openingSpot']:.2f} · VIX1D {forecast['openingVix']:.2f}%")
+        sources['SPXW near-ATM call']=forecast['smileSource']
+    note=('Opening estimate using the prior SPXW smile adjusted to the SPX and VIX1D opens. '
+          'The estimate stays fixed while Kalshi prices change during the first 30 minutes.')
+    fields=dict(opening=True,checks=rows,checkNote=RANGE_NOTE)
+    if first is None:
+        return dict(kind='digital',date=day,name='No matched Kalshi trades',code='SPX ranges',
+                    basis='unavailable',label='Trade VWAP',unit='USD per $1',price=None,
+                    market=None,skip=True,inputs=inputs,sources=sources,scenarios={},note=note,**fields)
+    sources['Range trades']=first['url']
+    model='smile' in first
+    return card(day,'digital','SPX opening estimate' if model else 'Kalshi replication',
+                first['interval']+' · '+first['name'],first.get('smile',first['price']),
+                inputs,note,'USD per $1',sources,first['market'],'Trade VWAP','proxy',**fields)
+
+
+def retain_opening(old,new):
+    """Retry individual feeds without losing same-session matches or a verified fit."""
+    if not old.get('opening') or old['date']!=new['date']:
+        return new
+    if not new.get('opening'):
+        return old
+    previous={r['name']:r for r in old['checks']}
+    rows=[]
+    for now in new['checks']:
+        prior=previous.get(now['name'],now)
+        def coverage(r):
+            return r['matched'],r['observed'],r['total'] is not None
+        row=dict(max((now,prior),key=coverage))
+        forecast=now if 'smile' in now else prior
+        if 'smile' in forecast and now.get('smileIssue')!='Outside fitted strikes':
+            row.update({k:forecast[k] for k in ('smile','smileDate','smileSource','openingSpot','openingVix')})
+            row.pop('smileIssue',None)
+        else:
+            for key in ('smile','smileDate','smileSource','openingSpot','openingVix'):
+                row.pop(key,None)
+            row['smileIssue']=now['smileIssue']
+        rows.append(row)
+    return opening_card(new['date'],rows)

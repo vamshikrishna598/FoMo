@@ -55,3 +55,28 @@ python -m uvicorn hosted.app:app --port 8000
 ```
 
 To build a new snapshot in the current directory run `python -m hosted.eod`.
+
+## Binary comparisons
+
+The existing hosted.eod publisher computes both SPX closing intervals
+[7,375, 7,400) and [7,400, 7,425) for the snapshot date. No additional schedule,
+broker credentials, API keys or persistent Render disk are required. Keep the
+snapshot builder and web assets on the same release. The builder needs
+exchange-calendars as in the existing snapshot setup.
+
+The opening estimate fits the prior SPXW smile from eight public ChartExchange
+contract references and adjusts it with the dated SPX open from Investing.com
+and VIX1D open from Cboe. It is reconstructed after the session and remains
+fixed across the window. The dashboard omits it if a required input is missing,
+the fit fails or the range falls outside the supported strikes.
+
+Each Kalshi range trade between 09:30 inclusive and 10:00 exclusive New York
+time is matched to the last completed one-minute threshold books. The price of
+the lower YES less the upper YES replicates the interval. Reported replication
+and trade VWAP share the same fills and size weights. Target quotes are used
+only for the spread check, which requires coverage of every matched fill.
+A wide spread means the half-width exceeds 3% of midpoint. The two signed
+gaps use the matched trade VWAP as denominator. Fees are excluded.
+
+Same-day retries can recover a missing estimate or book. Missing contracts stay
+visible and are never replaced by another expiry or an archived price.

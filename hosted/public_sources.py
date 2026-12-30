@@ -1,16 +1,15 @@
 """Optional public end-of-day files. Only run in the publisher."""
 import csv
-import json
 import io
 import logging
 import re
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from math import exp
 from zipfile import ZipFile
 import requests
 from scipy.optimize import brentq
-from derivpricing.instruments.equity import AsianOption, BarrierOption, EuropeanOption, DigitalOption
+from derivpricing.instruments.equity import AsianOption, BarrierOption, EuropeanOption
 from .calibration import smile
 from .matched import print_checks, daily_ranges
 from .pairs import hongkong_pairs, sg_checks, spy_checks
@@ -19,8 +18,6 @@ from .daily import card, strip
 NSE='https://archives.nseindia.com/content/fo/BhavCopy_NSE_FO_0_0_0_{}_F_0000.csv.zip'
 HK='https://www.hkex.com.hk/eng/stat/smstat/dayquot/d{}e.htm'
 INDEX='https://cdn.cboe.com/api/global/us_indices/daily_prices/{}_History.csv'
-SPX='https://fred.stlouisfed.org/graph/fredgraph.csv?id=SP500'
-KAL='https://external-api-read.kalshi.com/trade-api/v2'
 
 
 def fetch(url):
@@ -142,60 +139,10 @@ def close(raw,day):
     raise ValueError('Index unavailable for snapshot date')
 
 
-def binary(day,get,rate):
-    from .snapshot_math import NY
-    import exchange_calendars as xc
-    calendar=xc.get_calendar('XNYS')
-    try:
-        from .intraday import comparison
-        return {'digital':comparison(day,get,calendar.session_close(day).tz_convert(NY).hour)}
-    except Exception as exc:
-        logging.info('No verified intraday comparison (%s)',type(exc).__name__)
-    history=list(csv.DictReader(io.StringIO(get(SPX).decode('utf-8-sig'))))
-    previous=str(calendar.previous_session(day).date())
-    def level(session):
-        return next(float(x['SP500']) for x in history if x.get('observation_date',x.get('DATE'))==session)
-    try:
-        matched=daily_ranges(day,get,level(previous))
-        if matched:return matched
-    except Exception as exc:
-        logging.warning('Range replay unavailable: %s',type(exc).__name__)
-    end=calendar.session_close(day)
-    expiry=calendar.next_session(day)
-    if calendar.session_close(expiry).tz_convert(NY).hour!=16:return {}
-    stamp=int(end.timestamp())
-    spot=level(day)
-    vol=close(get(INDEX.format('VIX9D')),day)/100
-    event='KXINX-'+expiry.strftime('%y%b%d').upper()+'H1600'
-    listing=json.loads(get(KAL+'/markets?event_ticker='+event))
-    for x in listing['markets']:
-        if x.get('event_ticker')!=event or not x['ticker'].startswith(event+'-B'):continue
-        l,h=float(x['floor_strike']),float(x['cap_strike'])
-        if not l<=spot<=h or not 0<h-l<=100:continue
-        if int(datetime.fromisoformat(x['close_time'].replace('Z','+00:00')).timestamp())!=int(calendar.session_close(expiry).timestamp()):continue
-        ticker=x['ticker']
-        if not re.fullmatch('[A-Z0-9.-]+',ticker):continue
-        url=f'{KAL}/series/KXINX/markets/{ticker}/candlesticks?start_ts={stamp-120}&end_ts={stamp}&period_interval=1'
-        payload=json.loads(get(url))
-        if payload.get('ticker')!=ticker:continue
-        for candle in payload['candlesticks']:
-            if candle['end_period_ts']!=stamp:continue
-            bid,ask=[float(candle[k]['close_dollars']) for k in ('yes_bid','yes_ask')]
-            if not 0<bid<=ask<1:continue
-            d=(int(calendar.session_close(expiry).timestamp())-stamp)/86400
-            def leg(k):return DigitalOption(k,d,'call','cash',1).price_bsm(spot,rate,vol,q=.015)
-            return {'digital':card(day,'digital','SPX range binary',ticker,leg(l)-leg(round(h+.0001,4)),
-                [f'SPX {spot:.2f} · range {l:g} to {h:.4f} · {expiry.date()} close',
-                 f'VIX9D {vol:.2%} · rate {rate:.2%} · assumed yield 1.5%'],
-                'YES midpoint for the closing minute. End-of-day volatility is a proxy for the next session.',
-                'USD per $1',{'Kalshi minute':url,'SPX':SPX,'VIX9D':INDEX.format('VIX9D')},(bid+ask)/2,'Closing mid','direct',bid=bid,ask=ask)}
-    return {}
-
-
 def enrich(rows,day,books,get=fetch):
     spy=books['SPY']
     jobs={'SPY trades':lambda:spy_checks(spy,get),'NSE':lambda:nifty(day,get),'HKEX':lambda:hongkong(day,get),
-          'Kalshi':lambda:binary(day,get,float(spy['rates'].get('30',spy['rates'].get(30)))),
+          'Kalshi':lambda:daily_ranges(day,get),
           'VIX':lambda:{'variance':strip(spy,close(get(INDEX.format('VIX')),day))}}
     with ThreadPoolExecutor(4) as pool:
         tasks={pool.submit(job):name for name,job in jobs.items()}

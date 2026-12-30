@@ -178,10 +178,9 @@ def generate(snapshot,external=False,prior=None):
     if prior and prior.get('date')==day and prior.get('books')==books:
         rank={'unavailable':0,'model':1,'related':2,'proxy':2,'direct':3}
         for key,old in prior.get('comparisons',{}).items():
-            if key=='digital' and old.get('intraday') and not rows[key].get('intraday'):
-                rows[key]=old
-                continue
-            if key=='digital' and rows[key].get('intraday'):
+            if key=='digital' and (old.get('opening') or rows[key].get('opening')):
+                from .matched import retain_opening
+                rows[key]=retain_opening(old,rows[key])
                 continue
             if key in rows and old.get('date')==day and rank.get(old.get('basis'),-1)>rank[rows[key]['basis']]:
                 rows[key]=old

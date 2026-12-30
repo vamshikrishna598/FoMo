@@ -87,7 +87,8 @@ def test_source_isolation(snap):
     rows=deepcopy(snap['comparisons'])
     def fail(url):raise TimeoutError('offline')
     public_sources.enrich(rows,snap['date'],snap['books'],fail)
-    assert rows==snap['comparisons']
+    assert rows.pop('digital')['basis']=='unavailable'
+    assert rows=={k:v for k,v in snap['comparisons'].items() if k!='digital'}
 
 
 def test_nse_target_is_held_out():
