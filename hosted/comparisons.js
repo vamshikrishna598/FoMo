@@ -158,7 +158,7 @@ function contractChecks(target,key,card){
     const diff=tr.insertCell();
     if(!Number.isFinite(x.smile)){val.textContent='—';diff.textContent='—';return}
     linked(val,x.smile.toFixed(5),x.smileSource);
-    val.title='SPXW reference '+x.smileDate+' · SPX open '+x.openingSpot+' · VIX1D open '+x.openingVix;
+    val.title=x.intraday?'Intraday SPXW · oldest option quote '+x.maxAge+'s before fill':'SPXW reference '+x.smileDate+' · SPX open '+x.openingSpot+' · VIX1D open '+x.openingVix;
     const gap=x.market>0?100*(x.smile/x.market-1):null;
     diff.textContent=signedGap(gap);
     if(gap!=null&&Math.abs(gap)>priceLimits.digital[1]+1e-9)diff.className='breach';
@@ -180,6 +180,12 @@ function contractChecks(target,key,card){
       const tr=body.insertRow();
       linked(tr.insertCell(),row.name,row.url);
       if(binary)smileCells(tr,row);
+      if(row.intraday&&!row.matched){
+        const reason=tr.insertCell();
+        reason.colSpan=columns.length-3;
+        reason.textContent=row.total?'No trades with complete synchronized quotes':'No trades in window';
+        continue;
+      }
       tr.insertCell().textContent=fmt(row.price);
       tr.insertCell().textContent=a.tradeGap==null?'—':fmt(row.market);
       const diff=tr.insertCell();
@@ -199,9 +205,10 @@ function contractChecks(target,key,card){
   };
   add(group,'h2','Contract checks');
   add(group,'p',limitText(key)).className='checkLimits';
-  if(key==='digital')add(group,'p','USD per $1. The opening estimate uses the prior SPXW smile with the SPX and VIX1D opens. Replication uses independent threshold quotes before each fill. Gaps compare both with matched trades from 09:30–10:00 ET. A dash means inputs were missing or strikes fell outside the fit.');
-  const fresh=Array.isArray(card.checks)?card.checks.filter(r=>r&&Number.isFinite(r.price)&&r.price>=0).slice(0,2):[];
+  if(key==='digital'&&!card.intraday)add(group,'p','Opening forecast only · no synchronized capture verified. USD per $1. The opening estimate uses the prior SPXW smile with the SPX and VIX1D opens. Replication uses independent threshold quotes before each fill. Gaps compare both with matched trades from 09:30–10:00 ET. A dash means inputs were missing or strikes fell outside the fit.');
+  const fresh=Array.isArray(card.checks)?card.checks.filter(r=>r&&(r.intraday||Number.isFinite(r.price)&&r.price>=0)).slice(0,2):[];
   if(fresh.length)draw(fresh,'Snapshot · '+card.date,card.checkNote||(key==='asian'?'Target quotes are excluded. Strike mismatch remains.':'Trades may predate closing inputs. Both target sides are held out.'));
+  if(card.intraday)add(group,'p','Historical examples below use the prior smile and opening inputs.');
   if(fresh.length<2)draw(saved.rows,'Historical examples · December 2026 · fixed inputs',saved.note);
     if(saved.history){
     const history=add(group,'details','');

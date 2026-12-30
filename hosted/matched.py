@@ -51,9 +51,10 @@ def minute_books(payload,ticker):
     return result
 
 
-def score_trades(ticker, trades, start, lower, upper, target=None):
+def score_trades(ticker, trades, start, lower, upper, target=None, *, forecasts=None):
     """One fixed 30-minute window. Use only books completed before each fill."""
     total=matched=inside=0
+    estimate=max_age=0.
     amount=value=actual=bid=ask=0.
     observed=0
     target_bid=target_ask=0.
@@ -80,6 +81,14 @@ def score_trades(ticker, trades, start, lower, upper, target=None):
         units=float(trade['count_fp'])
         if not (0<px<1 and isfinite(units) and units>0):
             continue
+        if forecasts is not None:
+            # All three columns must share the exact same fills and weights.
+            eligible=[q for q in forecasts if q['last']<ts and ts-q['first']<=60]
+            if not eligible:
+                continue
+            q=max(eligible,key=lambda x:x['last'])
+            estimate+=units*q['model']
+            max_age=max(max_age,ts-q['first'])
         amount+=units
         matched+=1
         inside+=int(lo-1e-10<=px<=hi+1e-10)
@@ -97,10 +106,12 @@ def score_trades(ticker, trades, start, lower, upper, target=None):
         if observed==matched:
             stats.update(bid=target_bid/amount,ask=target_ask/amount)
         stats['observed']=observed
+        if forecasts is not None:
+            stats.update(smile=estimate/amount,maxAge=round(max_age,3))
     return stats
 
 
-def opening_ranges(day,get,anchor,*,hour=None):
+def opening_ranges(day,get,anchor,*,hour=None,forecasts=None):
     """Two adjacent $25 intervals. Anchor is fixed before observing range prices."""
     session=date.fromisoformat(day)
     if hour is None:
@@ -118,6 +129,8 @@ def opening_ranges(day,get,anchor,*,hour=None):
     for low in (anchor-25,anchor):
         ticker=f'KXINX-{event}-B{low+12}'
         url=f'{KAL}/markets/trades?ticker={ticker}&limit=1000'
+        if forecasts is not None:
+            url+=f'&min_ts={start}&max_ts={start+1800}'
         payload=json.loads(get(url))
         if payload.get('cursor'):
             raise ValueError('Incomplete trade sample')
@@ -127,7 +140,8 @@ def opening_ranges(day,get,anchor,*,hour=None):
             target=minute_books(json.loads(get(quote_url)),ticker)
         except (KeyError,ValueError,OSError):
             target={}
-        info=score_trades(ticker,payload['trades'],start,books[low][0],books[low+25][0],target)
+        info=score_trades(ticker,payload['trades'],start,books[low][0],books[low+25][0],target,
+                          forecasts=None if forecasts is None else forecasts[low])
         info['bookSource']=quote_url
         info.update(ticker=ticker,source=url,legs=[books[low][1],books[low+25][1]])
         reports.append(info)

@@ -146,6 +146,11 @@ def binary(day,get,rate):
     from .snapshot_math import NY
     import exchange_calendars as xc
     calendar=xc.get_calendar('XNYS')
+    try:
+        from .intraday import comparison
+        return {'digital':comparison(day,get,calendar.session_close(day).tz_convert(NY).hour)}
+    except Exception as exc:
+        logging.info('No verified intraday comparison (%s)',type(exc).__name__)
     history=list(csv.DictReader(io.StringIO(get(SPX).decode('utf-8-sig'))))
     previous=str(calendar.previous_session(day).date())
     def level(session):

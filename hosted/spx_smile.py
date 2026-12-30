@@ -83,7 +83,7 @@ class Smile:
 
 
 def fit(center,marks,days,rate=.0434):
-    if len(marks)!=len(WINGS) or not all(isfinite(v) and v>0 for v in marks) or not 1<=days<=7:
+    if len(marks)!=len(WINGS) or not all(isfinite(v) and v>0 for v in marks) or not 0<days<=7:
         raise ValueError('Missing or invalid SPXW observations')
     discount=exp(-rate*days/365)
     f=center+(marks[0]-marks[1])/discount
