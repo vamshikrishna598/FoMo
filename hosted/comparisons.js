@@ -410,10 +410,10 @@ function contractChecks(target,key,card){
     const us=key==='american';
     function timedPanel(title,days){
       add(group,'div',title).className='eyebrow';
-      add(group,'p',us?'SPY · Each execution uses its reported spot and two earlier quotes up to 60 seconds old. Both target sides excluded. Same side means calls priced from calls or puts from puts. Other fits use at least one opposite side and need review. Volume-weighted matched sample from up to 25 recent prints per side, regular stock hours only.':'NIFTY 25,250 · 25 Jan 2027 · Daily last sales only. NSE files omit execution times. These gaps cannot validate trade-time pricing.');
+      add(group,'p',us?'SPY · Each execution uses its reported spot and two earlier quotes up to 60 seconds old. Both target sides excluded. Same side means calls priced from calls or puts from puts. For opposite-side quotes, the model adjusts IV using the median call minus put IV at independent strikes over the prior 30 minutes. Unadjusted fills remain in the totals and need review. Volume-weighted matched sample from up to 25 recent prints per side, regular stock hours only.':'NIFTY 25,250 · 25 Jan 2027 · Daily last sales only. NSE files omit execution times. These gaps cannot validate trade-time pricing.');
       const wrap=add(group,'div','');wrap.className='priceScroll';wrap.tabIndex=0;
       const tbl=add(wrap,'table',''),head=tbl.createTHead().insertRow();
-      for(const h of ['Session','Contract','Model',us?'Trade VWAP':'Daily last','Gap',...(us?['Within 1.5%','Same side passes','Other passes','Inside spread','Latest fill ET','Peer age at latest fill']:['Timing'])])add(head,'th',h);
+      for(const h of ['Session','Contract','Model',us?'Trade VWAP':'Daily last','Gap',...(us?['Within 1.5%','Same side passes','Cross-side passes','Adjusted / unadjusted','Inside spread','Latest fill ET','Peer age at latest fill']:['Timing'])])add(head,'th',h);
       const body=tbl.createTBody();
       for(const d of days){
         const rows=d[key];
@@ -430,7 +430,11 @@ function contractChecks(target,key,card){
           const gap=100*(p/m-1),cell=tr.insertCell();cell.textContent=signedGap(gap);
           if(Math.abs(gap)>priceLimits[key][1])cell.className='breach';
           if(us){
-            for(const [n,m] of [[r.passed,r.total],[r.samePassed,r.sameSide],[r.passed-r.samePassed,r.total-r.sameSide],[r.inside,r.total]])tr.insertCell().textContent=m?n+' / '+m:'—';
+            for(const [n,m] of [[r.passed,r.total],[r.samePassed,r.sameSide],[r.passed-r.samePassed,r.total-r.sameSide]])tr.insertCell().textContent=m?n+' / '+m:'—';
+            const basis=tr.insertCell();
+            basis.textContent=Number.isInteger(r.paired)?r.paired+' / '+r.unadjusted:'Unknown';
+            if(r.unadjusted||r.paired==null)basis.className='breach';
+            tr.insertCell().textContent=r.inside+' / '+r.total;
             tr.insertCell().textContent=r.clock;
             tr.insertCell().textContent=r.peers.map(v=>v.k+v.side+' '+v.lag.toFixed(2)+'s').join(' · ');
           }else tr.insertCell().textContent='Unverified';

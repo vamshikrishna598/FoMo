@@ -41,7 +41,15 @@ def test_spy_archive_reprice():
                 for p in r["peers"]
             ]
             t = {**r, "market": 99, "bid": 2, "ask": 3}
-            answer = american(t, quotes, date.fromisoformat(r["expiry"]), r["rate"])
+            history = [
+                dict(**q, bid=q["mid"], ask=q["mid"])
+                for pair in r["pairs"]
+                for q in (pair["call"], pair["put"])
+            ]
+            answer = american(
+                t, quotes, date.fromisoformat(r["expiry"]), r["rate"], history=history
+            )
+            assert answer["method"] == r["method"]
             assert answer["price"] == pytest.approx(r["price"], abs=1e-7)
             assert r["rateDay"] < day["day"]
             assert r["samePassed"] <= r["sameSide"] <= r["total"]
@@ -78,3 +86,43 @@ def test_weighted_results():
         1,
         1,
     )
+
+
+def test_basis_is_causal_and_uses_median(monkeypatch):
+    from hosted import vanilla_replay as v
+
+    monkeypatch.setattr(v, "_peer_iv", lambda k, s, ms, spot, mid, expiry, rate: mid / 100)
+    t = dict(ms=1798572554832, k=736, spot=736, side="C")
+
+    def quote(k, s, lag, price):
+        return dict(ms=t["ms"] - lag, k=k, spot=736, side=s, bid=price, ask=price)
+
+    wings = [quote(k, "P", 5000, 12) for k in (735, 737)]
+    history = [
+        quote(k, s, 120000, 12 if s == "P" else price)
+        for k, price in [(733, 12.2), (738, 12.4), (739, 18), (736, 22)]
+        for s in "CP"
+    ]
+    history.extend(
+        [
+            quote(734, "C", 100, 30),
+            quote(734, "P", -1, 10),
+            quote(740, "P", 1800001, 10),
+            quote(740, "C", 1800001, 30),
+            quote(741, "P", 100000, 10),
+            quote(741, "C", 3000, 30),
+        ]
+    )
+    result = american(t, wings, date(2027, 1, 29), 0.04, history=history)
+    assert [p["k"] for p in result["pairs"]] == [733, 738, 739]
+    assert result["basis"] == pytest.approx(0.004)
+    assert result["peers"][0]["adjusted"] == pytest.approx(0.124)
+    reverse = american(
+        dict(t, side="P"),
+        [dict(w, side="C") for w in wings],
+        date(2027, 1, 29),
+        0.04,
+        history=history,
+    )
+    assert reverse["peers"][0]["adjusted"] == pytest.approx(0.116)
+    assert american(t, wings, date(2027, 1, 29), 0.04)["method"] == "unadjusted"

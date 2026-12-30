@@ -37,3 +37,24 @@ The NSE daily archive has no execution timestamps. The event adapter accepts
 pre-grouped same-session, same-expiry books with ms, k, side, bid and ask.
 It requires both call and put observations within one second of one another.
 A timestamped provider is still needed.
+
+## SPY call and put IV adjustment
+
+For a missing same-side bracket, estimate the call IV minus put IV from other
+strikes of the same expiry. Use a rolling 30-minute window before the execution.
+Keep the latest pair per strike whose legs are at most 60 seconds apart.
+Reprice each leg using its own spot, remaining time, rate and the American tree.
+Take the median across strikes. Add this difference to put IVs when pricing calls
+and subtract it from call IVs when pricing puts. Leave same-side IVs unchanged.
+This is an empirical adjustment. It cannot isolate funding, dividends or microstructure.
+
+The two pricing quotes still have a 60-second maximum age. If the initial peer
+sample contains no usable pair, retrieve at most one additional public page per
+peer for the adjustment only. For opening fills use the earliest page, otherwise
+the second most recent page. A missing adjustment is flagged and left in the totals.
+No target price, bid, ask, direction of price error or fitted target IV enters the fit.
+
+Across the same 40 sampled 736 executions on December 24, 28 and 29, 18 used the
+same side and 22 used adjusted quotes. Absolute percentage error averaged 0.247%
+versus 0.989% before. 32 were inside the displayed spread versus 16 before.
+All 40 met 1.5% versus 27 before. This is an in-sample diagnostic.
