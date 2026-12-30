@@ -24,7 +24,12 @@ def test_same_session_fallback(tmp_path,snap):
     p.write_text(json.dumps(snap))
     eod.publish(p,datetime.fromisoformat(snap['date']).date(),external=False)
     got=feed.validate(json.loads(p.read_text()))
-    assert got['comparisons']==snap['comparisons']
+    # Different math libraries can change the final digits of recomputed prices.
+    expected = deepcopy(snap['comparisons'])
+    for row in expected.values():
+        if row['price'] is not None:
+            row['price'] = pytest.approx(row['price'], rel=0, abs=1e-12)
+    assert got['comparisons'] == expected
     before=p.read_bytes()
     eod.publish(p,datetime.fromisoformat(snap['date']).date(),external=False)
     assert p.read_bytes()==before
