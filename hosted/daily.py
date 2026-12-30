@@ -162,6 +162,19 @@ def generate(snapshot,external=False,prior=None):
     if external:
         from .public_sources import enrich
         enrich(rows,day,books)
+        from .pairs import record
+        for key in ('basket','lookback','autocallable'):
+            base=rows[key]
+            if base['basis']!='model':
+                continue
+            try:
+                alternate=exotic(spy if key=='basket' else books['MSFT'],key,books['AAPL'])
+                first,second=('SPY + MSFT','SPY + AAPL') if key=='basket' else ('SPY','MSFT')
+                base['checks']=[record(f"{symbol} · {row['code']}",row['price'],None,'Model only',DOLT)
+                                for symbol,row in [(first,base),(second,alternate)]]
+                base['checkNote']='USD. The same payoff assumptions apply to both examples. Source links are for vanilla inputs only. No matching trade verified.'
+            except (KeyError,ValueError,ArithmeticError,IndexError):
+                logging.info('Missing inputs for second %s example',key)
     if prior and prior.get('date')==day and prior.get('books')==books:
         rank={'unavailable':0,'model':1,'related':2,'proxy':2,'direct':3}
         for key,old in prior.get('comparisons',{}).items():

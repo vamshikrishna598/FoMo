@@ -12,6 +12,7 @@ import requests
 from scipy.optimize import brentq
 from derivpricing.instruments.equity import AsianOption, BarrierOption, EuropeanOption, DigitalOption
 from .calibration import smile
+from .pairs import index_pair, hongkong_pairs, sg_checks, spy_checks
 from .daily import card, strip
 
 NSE='https://archives.nseindia.com/content/fo/BhavCopy_NSE_FO_0_0_0_{}_F_0000.csv.zip'
@@ -60,7 +61,8 @@ def nifty(day,get):
         target=chains[d][k]['CE']
         return {'european':card(day,'european',f'NIFTY 50 · {k:g} call',target['FinInstrmNm'],p,inputs,
             'European index option. Both target sides are withheld. Forward and log-strike volatility use the two nearest eligible strikes at the same expiry.',
-            'Index points',{'NSE daily file':url},pairs[k][0],'Exchange close','direct')}
+            'Index points',{'NSE daily file':url},pairs[k][0],'Exchange close','direct',
+            checks=index_pair(k,d,rate,pairs,chains[d],url))}
     raise ValueError('No liquid NIFTY expiry')
 
 
@@ -83,7 +85,8 @@ def hongkong(day,get):
     asof=date.fromisoformat(day)
     if not date(2026,12,28)<=asof<date(2027,8,27):return {}
     url=HK.format(asof.strftime('%y%m%d'))
-    quote=hk_quotes(get(url),day)
+    raw=get(url)
+    quote=hk_quotes(raw,day)
     out={}
     if asof<date(2027,6,25):
         try:
@@ -118,6 +121,13 @@ def hongkong(day,get):
                 'HKD per unit',{'HKEX close':url,'Terms':'https://hk.warrants.com/tc/cbbc/indicator/code/56804'},mark,'Related close','related')
             out['barrier']['skip']=True
     except (IndexError,ValueError,ArithmeticError) as e:logging.warning('Lenovo unavailable: %s',e)
+    out.update(hongkong_pairs(day, raw, quote, url))
+    if 'barrier' in out:
+        try:
+            out['barrier']['checks']=sg_checks(day,raw.decode('latin1'),quote,url)
+            out['barrier']['checkNote']='SG Lenovo CBBC quotes. Net funding per share inferred from 58007 and 55246 and interpolated to October. These are certificate estimates, separate from the zero-rebate option.'
+        except (ValueError,ArithmeticError):
+            logging.info('No usable SG peer pair')
     return out
 
 
@@ -167,7 +177,7 @@ def binary(day,get,rate):
 
 def enrich(rows,day,books,get=fetch):
     spy=books['SPY']
-    jobs={'NSE':lambda:nifty(day,get),'HKEX':lambda:hongkong(day,get),
+    jobs={'SPY trades':lambda:spy_checks(spy,get),'NSE':lambda:nifty(day,get),'HKEX':lambda:hongkong(day,get),
           'Kalshi':lambda:binary(day,get,float(spy['rates'].get('30',spy['rates'].get(30)))),
           'VIX':lambda:{'variance':strip(spy,close(get(INDEX.format('VIX')),day))}}
     with ThreadPoolExecutor(4) as pool:
@@ -175,6 +185,11 @@ def enrich(rows,day,books,get=fetch):
         for task in as_completed(tasks):
             try:
                 result=task.result()
+                if tasks[task]=='SPY trades':
+                    if result:
+                        rows['american']['checks']=result
+                        rows['american']['checkNote']='USD per share. Adjacent American put and call premiums only. Last prices may predate closing inputs.'
+                    continue
                 rows.update(result)
                 print(tasks[task],','.join(result) or 'no matched quote')
             except Exception as e:
