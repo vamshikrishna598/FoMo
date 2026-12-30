@@ -63,7 +63,11 @@ def score_trades(ticker, trades, start, lower, upper, target=None, *, fills=None
     for trade in trades:
         if trade['ticker']!=ticker:
             raise ValueError('Wrong range')
-        t=datetime.fromisoformat(trade['created_time'])
+        # Python 3.10 needs an explicit UTC offset for Kalshi's Z suffix.
+        stamp = trade['created_time']
+        if stamp.endswith('Z'):
+            stamp = stamp[:-1] + '+00:00'
+        t = datetime.fromisoformat(stamp)
         if t.tzinfo is None:
             raise ValueError('No time zone')
         ts=t.timestamp()
