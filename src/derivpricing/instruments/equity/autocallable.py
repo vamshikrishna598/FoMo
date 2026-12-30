@@ -168,8 +168,7 @@ class Autocallable:
         worst = np.min(p/self.initial_spots,axis=1)
         return pd.DataFrame(self._evaluate(worst[:,None],1,0.,trace=True))
 
-    def price_mc(self, spots, rate, vols, corr=None, q=0., paths=100_000, seed=42):
-        """Simulate future dates only. Supply prior knock-in state when applicable."""
+    def _inputs(self, spots, vols, corr, q, paths):
         n = len(self.initial_spots)
         s = np.atleast_1d(np.asarray(spots,float))
         v = np.atleast_1d(np.asarray(vols,float))
@@ -206,6 +205,13 @@ class Autocallable:
                 "Correlation is near-singular for simulation; supply a "
                 "well-conditioned matrix."
             )
+
+        return s, v, y, c, factor
+
+    def price_mc(self, spots, rate, vols, corr=None, q=0., paths=100_000, seed=42):
+        """Simulate future dates only. Supply prior knock-in state when applicable."""
+        s, v, y, _, factor = self._inputs(spots, vols, corr, q, paths)
+        n = len(s)
 
         def simulate():
             rng = np.random.default_rng(seed)
@@ -265,11 +271,35 @@ class Autocallable:
         return self.greeks(spots, rate, volatility, correlation, q, paths, seed, bump)
 
     def greeks(self, spots, rate, vols, corr=None, q=0., paths=100_000, seed=42, bump=.01):
-        """Common-seed finite differences. Initial fixings and barriers stay fixed."""
+        """Use a fixed density grid for resolved two-name maturity barriers.
+
+        Other structures retain common-seed Monte Carlo finite differences.
+        Initial fixings and barriers stay fixed.
+        """
         s,v = np.atleast_1d(np.asarray(spots,float),np.asarray(vols,float))
         if not isinstance(seed,(int,np.integer)) or not 0 < bump < 1 or np.any(v<.01):
             raise ValueError("Use integer seed, relative bump in (0,1) and vols >= .01.")
+        grids = ()
+        if (len(self.initial_spots) == 2 and self.monitoring == "maturity"
+                and len(self.observation_days) <= 12):
+            from .smooth_risk import NoteGrid
+
+            if not isfinite(rate):
+                raise ValueError("Rate must be finite.")
+            s, v, y, matrix, _ = self._inputs(s, v, corr, q, paths)
+            rho = matrix[0, 1]
+            fine = NoteGrid(self, s, v, rho, rate, y, bump, 384)
+            if fine.resolved:
+                coarse = NoteGrid(self, s, v, rho, rate, y, bump, 192)
+                grids = (fine, coarse) if coarse.resolved else (fine,)
+
         def pv(stock=s,vol=v,r=rate):
+            if grids:
+                value = grids[0].value(stock, vol, r, y)
+                if len(grids) == 2:
+                    # Remove leading quadratic quadrature error at barrier cuts.
+                    value += (value - grids[1].value(stock, vol, r, y)) / 3
+                return value
             return self.price(stock,r,vol,corr,q,paths,seed)
         base = pv()
         delta,gamma,vega = [],[],[]
