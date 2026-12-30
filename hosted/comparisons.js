@@ -276,6 +276,36 @@ function contractChecks(target,key,card){
   if(fresh.length<2)draw(saved.rows,'Historical examples · December 2026 · fixed inputs',saved.note);
   }
   if(key==='digital'){
+    const study=add(group,'details','');
+    add(study,'summary','Risk-neutral density · quadratic vs two-lognormal');
+    add(study,'p','Both use prior-session SPXW prices, opening VIX1D scaling, sticky strike and historical variance decay. The mixture estimates the probability between the two strikes. It remains experimental. Kalshi trades and quotes are used only for comparison.');
+    function densityTable(title,items){
+      add(study,'div',title).className='eyebrow';
+      const data=items.filter(({row})=>row.fillReplay?.market>0&&Number.isFinite(row.fillReplay.density?.model));
+      if(data.length<items.length)add(study,'p','Some rows unavailable due to missing inputs or failed pricing checks.');
+      if(!data.length)return;
+      const wrap=add(study,'div','');wrap.className='priceScroll';wrap.tabIndex=0;
+      const table=add(wrap,'table','');table.setAttribute('aria-label',title);
+      const head=table.createTHead().insertRow();
+      for(const label of ['Date · SPX range','VWAP','Quadratic','Mixture','Gap to VWAP','Quoted fills','Mixture on quoted fills','Prior bid–ask','Position'])
+        add(head,'th',label).scope='col';
+      const body=table.createTBody();
+      for(const {day,row} of data){
+        const q=row.fillReplay,d=q.density,tr=body.insertRow();
+        linked(tr.insertCell(),day+' · '+(row.interval||row.ticker),row.url||row.source);
+        for(const v of [q.market,q.dynamics.strikeProfile,d.model])tr.insertCell().textContent=v.toFixed(5);
+        const gap=100*(d.model/q.market-1),cell=tr.insertCell();
+        cell.textContent=signedGap(gap);
+        if(Math.abs(gap)>priceLimits.digital[1])cell.className='breach';
+        tr.insertCell().textContent=(d.quoted||0)+' / '+q.count;
+        tr.insertCell().textContent=d.quoted?d.quotedModel.toFixed(5):'—';
+        tr.insertCell().textContent=d.quoted?d.bid.toFixed(5)+'–'+d.ask.toFixed(5):'—';
+        tr.insertCell().textContent=!d.quoted?'Unavailable':d.quotedModel<d.bid?'Below':d.quotedModel>d.ask?'Above':'Inside';
+      }
+    }
+    if(card.opening)densityTable('Daily density replay',card.checks.map(row=>({day:card.date,row})));
+    densityTable('Risk-neutral density replay · December 2026',saved.history.slice(-5).flatMap(d=>d.rows.map(row=>({day:d.day,row}))));
+    add(study,'small','USD per $1, weighted by contracts. The spread check uses only fills with both sides from the preceding completed minute. Quotes can be stale. Dec 30 uses archived opening inputs.');
     const panel=add(group,'details','');
     add(panel,'summary','Volatility decay · sticky strike vs sticky delta');
     add(panel,'p','Each method starts from the same opening SPXW smile. Sticky strike keeps volatility at each strike. Sticky delta follows the same Black forward delta. Linear variance follows time remaining. The historical curve uses the preceding eight complete full sessions, scaled to session length.');
@@ -789,6 +819,13 @@ const datedChecks = {
                   "2026-12-22"
                 ],
                 "first30": 0.19261176959852322
+              },
+              "density": {
+                "model": 0.08117447621309917,
+                "quoted": 3,
+                "quotedModel": 0.08117447621309917,
+                "bid": 0.05500600240096039,
+                "ask": 0.08200480192076831
               }
             },
             "priorVix": 13.03,
@@ -832,6 +869,13 @@ const datedChecks = {
                   "2026-12-22"
                 ],
                 "first30": 0.19261176959852322
+              },
+              "density": {
+                "model": 0.021241221274461066,
+                "quoted": 1,
+                "quotedModel": 0.021241221274461066,
+                "bid": 0.02,
+                "ask": 0.03
               }
             },
             "priorVix": 13.03,
@@ -888,6 +932,13 @@ const datedChecks = {
                   "2026-12-23"
                 ],
                 "first30": 0.3921061111766375
+              },
+              "density": {
+                "model": 0.2533936190331274,
+                "quoted": 8,
+                "quotedModel": 0.2533936190331274,
+                "bid": 0.2542906574394464,
+                "ask": 0.2926989619377162
               }
             },
             "priorVix": 12.42,
@@ -939,6 +990,13 @@ const datedChecks = {
                   "2026-12-23"
                 ],
                 "first30": 0.3921061111766375
+              },
+              "density": {
+                "model": 0.4065020564327693,
+                "quoted": 8,
+                "quotedModel": 0.4065020564327693,
+                "bid": 0.43338866755201416,
+                "ask": 0.46580787959274017
               }
             },
             "priorVix": 12.42,
@@ -995,6 +1053,13 @@ const datedChecks = {
                   "2026-12-23"
                 ],
                 "first30": 0.23889527252112686
+              },
+              "density": {
+                "model": 0.28777983353067477,
+                "quoted": 5,
+                "quotedModel": 0.28777983353067477,
+                "bid": 0.2735838680109991,
+                "ask": 0.28679193400549957
               }
             },
             "priorVix": 11.19,
@@ -1046,6 +1111,13 @@ const datedChecks = {
                   "2026-12-23"
                 ],
                 "first30": 0.23889527252112686
+              },
+              "density": {
+                "model": 0.2612436503477987,
+                "quoted": 4,
+                "quotedModel": 0.2612436503477987,
+                "bid": 0.2557142857142857,
+                "ask": 0.27
               }
             },
             "priorVix": 11.19,
@@ -1102,6 +1174,13 @@ const datedChecks = {
                   "2026-12-28"
                 ],
                 "first30": 0.24526197152281437
+              },
+              "density": {
+                "model": 0.2208814754045876,
+                "quoted": 2,
+                "quotedModel": 0.2208814754045876,
+                "bid": 0.19,
+                "ask": 0.22923076923076927
               }
             },
             "priorVix": 10.33,
@@ -1151,6 +1230,13 @@ const datedChecks = {
                   "2026-12-28"
                 ],
                 "first30": 0.24526197152281437
+              },
+              "density": {
+                "model": 0.3282718703419638,
+                "quoted": 1,
+                "quotedModel": 0.3157191856010873,
+                "bid": 0.32,
+                "ask": 0.33
               }
             },
             "priorVix": 10.33,
@@ -1207,6 +1293,13 @@ const datedChecks = {
                   "2026-12-29"
                 ],
                 "first30": 0.24410028567404685
+              },
+              "density": {
+                "model": 0.31312295304421267,
+                "quoted": 4,
+                "quotedModel": 0.32065236809814696,
+                "bid": 0.36634146341463414,
+                "ask": 0.3792682926829269
               }
             },
             "priorVix": 10.46,
@@ -1258,6 +1351,13 @@ const datedChecks = {
                   "2026-12-29"
                 ],
                 "first30": 0.24410028567404685
+              },
+              "density": {
+                "model": 0.3418953042809735,
+                "quoted": 12,
+                "quotedModel": 0.34189530428097353,
+                "bid": 0.33228134556574923,
+                "ask": 0.35604892966360857
               }
             },
             "priorVix": 10.46,

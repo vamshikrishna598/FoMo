@@ -134,3 +134,24 @@ for the affected sample. The existing price and trade data remain available.
 The frozen five-session comparison stores aggregate prices and training dates.
 Rebuilding those aggregates requires the original rolling windows. No new
 credentials, persistent services, or Python packages are required.
+
+### Binary density comparison
+
+The experimental panel uses the same prior SPXW marks, parity forward,
+opening volatility ratio, sticky strikes and historical variance clock as the
+quadratic comparison. Fit two positive lognormal components to premiums with
+a common weighted forward. Infer the smile slope and curvature from the call
+derivatives. After moving the smile, check density and tail probabilities every
+0.5 index points across each interval. Reject failing rows. These local checks
+do not guarantee global convexity after transport. Price by discounting the
+difference of the two endpoint tail probabilities.
+
+density_holdout.json contains six additional ChartExchange SPXW prior-session
+closing marks per expiry (offset from spx_marks.json center, puts below and
+calls above, retrieved via spx_smile.quote_url and prior_mark). These strikes
+were used for model selection only. Run tests/test_range_density.py to reproduce
+the held-out pricing comparison. The five dates are a development sample.
+Kalshi quotes and fills never enter the fit. Spread comparisons weight only
+fills with a two-sided preceding completed minute. These quotes can be stale.
+The replay has no simultaneous intraday SPXW surface. Dec 30 uses archived
+opening inputs. The mixture remains a diagnostic alongside the existing model.

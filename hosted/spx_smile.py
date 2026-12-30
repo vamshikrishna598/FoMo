@@ -1,5 +1,9 @@
 """Prior-session SPXW smile. No binary prices, SPY proxy or fitted tolerance inputs."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .range_density import StickyDensity
 from datetime import date
 from math import exp, log, pi, sqrt, isfinite
 import csv
@@ -55,6 +59,7 @@ class Smile:
     coef: tuple
     lo: float
     hi: float
+    surface: "StickyDensity | None" = None
 
     def deviation(self,k):
         a,b,c=self.coef
@@ -143,6 +148,16 @@ def attach(reports,day,previous,center,marks,spot,vix1d,hour,prior_vix,*,get=Non
             except (KeyError,ValueError,OSError,ArithmeticError):
                 logging.info('Extra SPXW wing unavailable at %s',center+offset)
                 break
+    # Keep this separate from the original smile. A rejected fit cannot
+    # remove the existing price or replace it with an unlabelled fallback.
+    from .range_density import StickyDensity,calibrate
+    try:
+        prior=fit(center,marks,(expiry-previous).days,extra=used)
+        mix=calibrate(prior,center,marks,used)
+        surface=StickyDensity(mix,smile.forward,vix1d/prior_vix,smile.lo,smile.hi)
+        smile=replace(smile,surface=surface)
+    except (ValueError,ArithmeticError,np.linalg.LinAlgError) as exc:
+        logging.warning('Mixture fit unavailable (%s)',type(exc).__name__)
     for row in reports:
         code=row['ticker']
         if not code.startswith(f'KXINX-{expiry:%y%b%d}'.upper()):

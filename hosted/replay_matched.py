@@ -17,6 +17,7 @@ def replay(get=fetch):
     for session in output:
         for row in session['ranges']:
             row.pop('_fills',None)
+            row.pop('_target',None)
     return output
 
 

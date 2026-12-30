@@ -147,6 +147,7 @@ def opening_ranges(day,get,anchor,*,hour=None,partial=False,collect=False):
             info=score_trades(ticker,trades,start,books[low][0],books[low+25][0],target,fills=fills)
             if collect:
                 info['_fills']=fills
+                info['_target']=target
         except (TypeError,KeyError,ValueError,OSError,AttributeError) as exc:
             if not partial:
                 raise

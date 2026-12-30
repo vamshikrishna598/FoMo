@@ -6,6 +6,7 @@ import json
 import logging
 
 from .spx_smile import Smile
+from .range_density import replay as density_replay
 from .smile_dynamics import FIVE_MINUTE, compare, profile
 
 NY = ZoneInfo('America/New_York')
@@ -113,4 +114,10 @@ def price_fills(day, reports, smile, get):
                 result['dynamics']=compare(smile,inputs,low,duration,history)
             except (ValueError,ArithmeticError) as exc:
                 logging.warning('Method comparison withheld (%s)',type(exc).__name__)
+        if smile.surface and 'dynamics' in result:
+            try:
+                result['density']=density_replay(smile.surface,inputs,low,duration,
+                                                 history[1],start.timestamp(),r.get('_target',{}))
+            except (ValueError,ArithmeticError) as exc:
+                logging.warning('Density comparison withheld (%s)',type(exc).__name__)
         r['fillReplay']=result
