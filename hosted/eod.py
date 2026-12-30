@@ -166,6 +166,8 @@ def publish(path, target, *, external=True):
     if external:
         from .traded import update
         update(data,prior)
+        from .vanilla_replay import publish as publish_fills
+        publish_fills(data,prior)
     validate(data)
     temp=path.with_suffix(".tmp")
     temp.write_text(json.dumps(data,allow_nan=False,separators=(",",":"))+"\n")

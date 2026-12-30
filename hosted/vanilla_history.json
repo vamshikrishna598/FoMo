@@ -1,0 +1,403 @@
+[
+  {
+    "day": "2026-12-23",
+    "american": [],
+    "european": [
+      {
+        "name": "NIFTY27JAN25250CE",
+        "price": 645.4834073093298,
+        "market": 639.9,
+        "quality": "Trade",
+        "url": "https://archives.nseindia.com/content/fo/BhavCopy_NSE_FO_0_0_0_20261223_F_0000.csv.zip",
+        "peerStrikes": [
+          25200.0,
+          25300.0
+        ]
+      },
+      {
+        "name": "NIFTY27JAN25250PE",
+        "price": 212.3834073093294,
+        "market": 213.6,
+        "quality": "Trade",
+        "url": "https://archives.nseindia.com/content/fo/BhavCopy_NSE_FO_0_0_0_20261223_F_0000.csv.zip",
+        "peerStrikes": [
+          25200.0,
+          25300.0
+        ]
+      }
+    ]
+  },
+  {
+    "day": "2026-12-24",
+    "american": [
+      {
+        "ms": 1798125993816,
+        "k": 736,
+        "side": "C",
+        "spot": 739.65,
+        "bid": 15.89,
+        "ask": 15.99,
+        "market": 15.93,
+        "size": 1,
+        "single": true,
+        "price": 15.882334877945725,
+        "peers": [
+          {
+            "k": 733,
+            "side": "P",
+            "lag": 18.689,
+            "iv": 0.13463325424227313,
+            "spot": 739.6,
+            "mid": 8.325
+          },
+          {
+            "k": 738,
+            "side": "C",
+            "lag": 10.845,
+            "iv": 0.1292864421980335,
+            "spot": 739.62,
+            "mid": 14.54
+          }
+        ],
+        "rate": 0.04370191780821918,
+        "rateDay": "2026-12-23",
+        "day": "2026-12-24",
+        "expiry": "2027-01-29",
+        "clock": "10:26:33.816",
+        "url": "https://chartexchange.com/backend/api/optionflow?symbols=nyse-spy&contract=opra-spy20270129c736&day=2026-12-24&mode=prints&sort=time&dir=desc&per=25",
+        "total": 6,
+        "sameSide": 1,
+        "samePassed": 1,
+        "passed": 5,
+        "inside": 5,
+        "vwap": 15.476470588235296,
+        "weighted": 15.387748769348274
+      },
+      {
+        "ms": 1798134723757,
+        "k": 736,
+        "side": "P",
+        "spot": 739.41,
+        "bid": 9.15,
+        "ask": 9.28,
+        "market": 9.28,
+        "size": 1,
+        "single": true,
+        "price": 9.185902049559513,
+        "peers": [
+          {
+            "k": 730,
+            "side": "P",
+            "lag": 45.571,
+            "iv": 0.13734470780136818,
+            "spot": 739.32,
+            "mid": 7.515
+          },
+          {
+            "k": 740,
+            "side": "P",
+            "lag": 45.571,
+            "iv": 0.12467731043470373,
+            "spot": 739.32,
+            "mid": 10.605
+          }
+        ],
+        "rate": 0.04370191780821918,
+        "rateDay": "2026-12-23",
+        "day": "2026-12-24",
+        "expiry": "2027-01-29",
+        "clock": "12:52:03.757",
+        "url": "https://chartexchange.com/backend/api/optionflow?symbols=nyse-spy&contract=opra-spy20270129p736&day=2026-12-24&mode=prints&sort=time&dir=desc&per=25",
+        "total": 5,
+        "sameSide": 3,
+        "samePassed": 3,
+        "passed": 5,
+        "inside": 1,
+        "vwap": 9.227500000000001,
+        "weighted": 9.271822135219365
+      }
+    ],
+    "european": [
+      {
+        "name": "NIFTY27JAN25250CE",
+        "price": 445.5789268995268,
+        "market": 446.65,
+        "quality": "Trade",
+        "url": "https://archives.nseindia.com/content/fo/BhavCopy_NSE_FO_0_0_0_20261224_F_0000.csv.zip",
+        "peerStrikes": [
+          25200.0,
+          25300.0
+        ]
+      },
+      {
+        "name": "NIFTY27JAN25250PE",
+        "price": 292.2289268995264,
+        "market": 291.7,
+        "quality": "Trade",
+        "url": "https://archives.nseindia.com/content/fo/BhavCopy_NSE_FO_0_0_0_20261224_F_0000.csv.zip",
+        "peerStrikes": [
+          25200.0,
+          25300.0
+        ]
+      }
+    ]
+  },
+  {
+    "day": "2026-12-28",
+    "american": [
+      {
+        "ms": 1798490733319,
+        "k": 736,
+        "side": "C",
+        "spot": 738.23,
+        "bid": 14.31,
+        "ask": 14.49,
+        "market": 14.36,
+        "size": 7,
+        "single": true,
+        "price": 14.220299919742729,
+        "peers": [
+          {
+            "k": 735,
+            "side": "C",
+            "lag": 37.818,
+            "iv": 0.13567021223386744,
+            "spot": 738.39,
+            "mid": 15.14
+          },
+          {
+            "k": 738,
+            "side": "P",
+            "lag": 8.875,
+            "iv": 0.12652526400079417,
+            "spot": 738.35,
+            "mid": 9.719999999999999
+          }
+        ],
+        "rate": 0.04356767123287671,
+        "rateDay": "2026-12-24",
+        "day": "2026-12-28",
+        "expiry": "2027-01-29",
+        "clock": "15:45:33.319",
+        "url": "https://chartexchange.com/backend/api/optionflow?symbols=nyse-spy&contract=opra-spy20270129c736&day=2026-12-28&mode=prints&sort=time&dir=desc&per=25",
+        "total": 6,
+        "sameSide": 0,
+        "samePassed": 0,
+        "passed": 2,
+        "inside": 0,
+        "vwap": 14.542499999999999,
+        "weighted": 14.296903708217881
+      },
+      {
+        "ms": 1798490978612,
+        "k": 736,
+        "side": "P",
+        "spot": 738.11,
+        "bid": 9.04,
+        "ask": 9.12,
+        "market": 9.09,
+        "size": 1,
+        "single": true,
+        "price": 9.119481143511408,
+        "peers": [
+          {
+            "k": 725,
+            "side": "P",
+            "lag": 35.528,
+            "iv": 0.14393765447915868,
+            "spot": 738.25,
+            "mid": 6.115
+          },
+          {
+            "k": 741,
+            "side": "P",
+            "lag": 32.852,
+            "iv": 0.12233469286187404,
+            "spot": 738.26,
+            "mid": 10.895
+          }
+        ],
+        "rate": 0.04356767123287671,
+        "rateDay": "2026-12-24",
+        "day": "2026-12-28",
+        "expiry": "2027-01-29",
+        "clock": "15:49:38.612",
+        "url": "https://chartexchange.com/backend/api/optionflow?symbols=nyse-spy&contract=opra-spy20270129p736&day=2026-12-28&mode=prints&sort=time&dir=desc&per=25",
+        "total": 3,
+        "sameSide": 3,
+        "samePassed": 3,
+        "passed": 3,
+        "inside": 1,
+        "vwap": 8.967749999999999,
+        "weighted": 8.999561071121459
+      }
+    ],
+    "european": [
+      {
+        "name": "NIFTY27JAN25250CE",
+        "price": 498.8832383001718,
+        "market": 495.1,
+        "quality": "Trade",
+        "url": "https://archives.nseindia.com/content/fo/BhavCopy_NSE_FO_0_0_0_20261228_F_0000.csv.zip",
+        "peerStrikes": [
+          25200.0,
+          25300.0
+        ]
+      },
+      {
+        "name": "NIFTY27JAN25250PE",
+        "price": 229.70823830017434,
+        "market": 228.55,
+        "quality": "Trade",
+        "url": "https://archives.nseindia.com/content/fo/BhavCopy_NSE_FO_0_0_0_20261228_F_0000.csv.zip",
+        "peerStrikes": [
+          25200.0,
+          25300.0
+        ]
+      }
+    ]
+  },
+  {
+    "day": "2026-12-29",
+    "american": [
+      {
+        "ms": 1798577966330,
+        "k": 736,
+        "side": "C",
+        "spot": 736.2,
+        "bid": 12.68,
+        "ask": 12.79,
+        "market": 12.76,
+        "size": 4,
+        "single": true,
+        "price": 12.724006081658098,
+        "peers": [
+          {
+            "k": 735,
+            "side": "C",
+            "lag": 23.304,
+            "iv": 0.13248236287652587,
+            "spot": 736.32,
+            "mid": 13.445
+          },
+          {
+            "k": 742,
+            "side": "C",
+            "lag": 5.209,
+            "iv": 0.12322235382445904,
+            "spot": 736.28,
+            "mid": 9.149999999999999
+          }
+        ],
+        "rate": 0.04362493150684932,
+        "rateDay": "2026-12-28",
+        "day": "2026-12-29",
+        "expiry": "2027-01-29",
+        "clock": "15:59:26.330",
+        "url": "https://chartexchange.com/backend/api/optionflow?symbols=nyse-spy&contract=opra-spy20270129c736&day=2026-12-29&mode=prints&sort=time&dir=desc&per=25",
+        "total": 15,
+        "sameSide": 9,
+        "samePassed": 9,
+        "passed": 9,
+        "inside": 7,
+        "vwap": 12.703090909090909,
+        "weighted": 12.666571077640894
+      },
+      {
+        "ms": 1798577650687,
+        "k": 736,
+        "side": "P",
+        "spot": 736.18,
+        "bid": 9.54,
+        "ask": 9.59,
+        "market": 9.54,
+        "size": 2,
+        "single": true,
+        "price": 9.629854014713315,
+        "peers": [
+          {
+            "k": 725,
+            "side": "C",
+            "lag": 21.052,
+            "iv": 0.14644001928489542,
+            "spot": 736.18,
+            "mid": 20.560000000000002
+          },
+          {
+            "k": 738,
+            "side": "P",
+            "lag": 0.07,
+            "iv": 0.1229416163634602,
+            "spot": 736.18,
+            "mid": 10.31
+          }
+        ],
+        "rate": 0.04362493150684932,
+        "rateDay": "2026-12-28",
+        "day": "2026-12-29",
+        "expiry": "2027-01-29",
+        "clock": "15:54:10.687",
+        "url": "https://chartexchange.com/backend/api/optionflow?symbols=nyse-spy&contract=opra-spy20270129p736&day=2026-12-29&mode=prints&sort=time&dir=desc&per=25",
+        "total": 5,
+        "sameSide": 2,
+        "samePassed": 2,
+        "passed": 3,
+        "inside": 2,
+        "vwap": 9.73125,
+        "weighted": 9.910475675226888
+      }
+    ],
+    "european": [
+      {
+        "name": "NIFTY27JAN25250CE",
+        "price": 430.48218905582144,
+        "market": 424.7,
+        "quality": "Trade",
+        "url": "https://archives.nseindia.com/content/fo/BhavCopy_NSE_FO_0_0_0_20261229_F_0000.csv.zip",
+        "peerStrikes": [
+          25200.0,
+          25300.0
+        ]
+      },
+      {
+        "name": "NIFTY27JAN25250PE",
+        "price": 263.7071890558218,
+        "market": 260.6,
+        "quality": "Trade",
+        "url": "https://archives.nseindia.com/content/fo/BhavCopy_NSE_FO_0_0_0_20261229_F_0000.csv.zip",
+        "peerStrikes": [
+          25200.0,
+          25300.0
+        ]
+      }
+    ]
+  },
+  {
+    "day": "2026-12-30",
+    "american": [],
+    "european": [
+      {
+        "name": "NIFTY27JAN25250CE",
+        "price": 323.77001306620696,
+        "market": 322.95,
+        "quality": "Trade",
+        "url": "https://archives.nseindia.com/content/fo/BhavCopy_NSE_FO_0_0_0_20261230_F_0000.csv.zip",
+        "peerStrikes": [
+          25200.0,
+          25300.0
+        ]
+      },
+      {
+        "name": "NIFTY27JAN25250PE",
+        "price": 349.89501306620514,
+        "market": 349.15,
+        "quality": "Trade",
+        "url": "https://archives.nseindia.com/content/fo/BhavCopy_NSE_FO_0_0_0_20261230_F_0000.csv.zip",
+        "peerStrikes": [
+          25200.0,
+          25300.0
+        ]
+      }
+    ]
+  }
+]

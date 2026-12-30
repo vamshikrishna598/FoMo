@@ -24,6 +24,7 @@ def build():
     rows={row['kind']:row for row in records()}
     assets="const comparisons="+json.dumps(rows,allow_nan=False)+";\n"
     assets+="const tradeExamples="+(HERE/"trade_examples.json").read_text()+";\n"
+    assets+="const vanillaHistory="+(HERE/"vanilla_history.json").read_text()+";\n"
     (out/'comparisons.js').write_text(assets+(HERE/'comparisons.js').read_text())
     shutil.copyfile(HERE/'comparisons.css',out/'comparisons.css')
     for name in ("desk.css", "common.js", "pnl.js", "risk.js"):

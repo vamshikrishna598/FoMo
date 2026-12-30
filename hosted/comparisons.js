@@ -263,7 +263,8 @@ function contractChecks(target,key,card){
       linked(tr.insertCell(),a.book?fmt(row.bid)+' / '+fmt(row.ask):'—',row.bookSource);
       tr.insertCell().textContent=a.prior?'Earlier · '+a.position:a.position;
       tr.insertCell().textContent=signedGap(a.midGap);
-      add(tr.insertCell(),'span',a.result).className='badge '+a.tone;
+      const daily=['american','european'].includes(key);
+      add(tr.insertCell(),'span',daily?'Daily only · '+a.result:a.result).className='badge '+a.tone;
       tr.insertCell().textContent=a.quality+(row.quality&&row.quality!=='Trade'?' · '+row.quality:'');
     }
     add(group,'small',note);
@@ -404,6 +405,41 @@ function contractChecks(target,key,card){
     if(card.opening)dynamicsTable('Daily comparison',card.checks.map(row=>({day:card.date,row})));
     dynamicsTable('Five-session study · December 2026',saved.history.slice(-5).flatMap(d=>d.rows.map(row=>({day:d.day,row}))));
     add(panel,'small','USD per $1. Each row uses identical fills and size weights. Brackets show the signed gap to VWAP. The variance curve is a historical estimate. Dec 30 uses archived opening inputs.');
+  }
+  if((key==='american'||key==='european')&&typeof vanillaHistory!=='undefined'){
+    const us=key==='american';
+    function timedPanel(title,days){
+      add(group,'div',title).className='eyebrow';
+      add(group,'p',us?'SPY · Each execution uses its reported spot and two earlier quotes up to 60 seconds old. Both target sides excluded. Same side means calls priced from calls or puts from puts. Other fits use at least one opposite side and need review. Volume-weighted matched sample from up to 25 recent prints per side, regular stock hours only.':'NIFTY 25,250 · 25 Jan 2027 · Daily last sales only. NSE files omit execution times. These gaps cannot validate trade-time pricing.');
+      const wrap=add(group,'div','');wrap.className='priceScroll';wrap.tabIndex=0;
+      const tbl=add(wrap,'table',''),head=tbl.createTHead().insertRow();
+      for(const h of ['Session','Contract','Model',us?'Trade VWAP':'Daily last','Gap',...(us?['Within 1.5%','Same side passes','Other passes','Inside spread','Latest fill ET','Peer age at latest fill']:['Timing'])])add(head,'th',h);
+      const body=tbl.createTBody();
+      for(const d of days){
+        const rows=d[key];
+        if(!rows.length){
+          const tr=body.insertRow();tr.insertCell().textContent=d.day;
+          const cell=tr.insertCell();cell.colSpan=head.cells.length-1;
+          cell.textContent='No matched executions available';continue;
+        }
+        for(const r of rows){
+          const tr=body.insertRow(),p=us?r.weighted:r.price,m=us?r.vwap:r.market;
+          tr.insertCell().textContent=d.day;
+          linked(tr.insertCell(),us?'SPY '+r.k+' '+r.side+' · '+r.expiry:r.name,r.url);
+          tr.insertCell().textContent=p.toFixed(3);tr.insertCell().textContent=m.toFixed(3);
+          const gap=100*(p/m-1),cell=tr.insertCell();cell.textContent=signedGap(gap);
+          if(Math.abs(gap)>priceLimits[key][1])cell.className='breach';
+          if(us){
+            for(const [n,m] of [[r.passed,r.total],[r.samePassed,r.sameSide],[r.passed-r.samePassed,r.total-r.sameSide],[r.inside,r.total]])tr.insertCell().textContent=m?n+' / '+m:'—';
+            tr.insertCell().textContent=r.clock;
+            tr.insertCell().textContent=r.peers.map(v=>v.k+v.side+' '+v.lag.toFixed(2)+'s').join(' · ');
+          }else tr.insertCell().textContent='Unverified';
+        }
+      }
+    }
+    if(us&&card.fills?.length)timedPanel('Snapshot · execution replay',[{day:card.date,american:card.fills}]);
+    timedPanel('Five sessions · December 2026 · fixed contracts',vanillaHistory);
+    if(us)add(group,'small','SPY 736 · 29 Jan 2027. Prior Treasury curve, zero dividend assumption. ChartExchange free history excluded Dec 23 and 30. Averages can hide individual misses.');
   }
   if(saved.history){
     const history=add(group,'details','');
