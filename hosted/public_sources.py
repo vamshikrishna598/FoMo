@@ -12,7 +12,8 @@ import requests
 from scipy.optimize import brentq
 from derivpricing.instruments.equity import AsianOption, BarrierOption, EuropeanOption, DigitalOption
 from .calibration import smile
-from .pairs import index_pair, hongkong_pairs, sg_checks, spy_checks
+from .matched import print_checks, daily_ranges
+from .pairs import hongkong_pairs, sg_checks, spy_checks
 from .daily import card, strip
 
 NSE='https://archives.nseindia.com/content/fo/BhavCopy_NSE_FO_0_0_0_{}_F_0000.csv.zip'
@@ -28,7 +29,7 @@ def fetch(url):
     return res.content
 
 
-def nifty(day,get):
+def nifty(day,get,*,strike=None,expiry=None):
     asof=date.fromisoformat(day)
     url=NSE.format(asof.strftime('%Y%m%d'))
     with ZipFile(io.BytesIO(get(url))) as z:
@@ -40,6 +41,7 @@ def nifty(day,get):
         if row['TckrSymb']!='NIFTY' or row['FinInstrmTp']!='IDO':continue
         if row['TradDt']!=day or row['BizDt']!=day:raise ValueError('Wrong trade date')
         d=(date.fromisoformat(row['FininstrmActlXpryDt'])-asof).days
+        if expiry and row['FininstrmActlXpryDt']!=expiry:continue
         if not 10<=d<=55 or int(row['TtlTradgVol'])<=0 or float(row['ClsPric'])<=0:continue
         k=float(row['StrkPric'])
         chains.setdefault(d,{}).setdefault(k,{})[row['OptnTp']]=row
@@ -49,7 +51,8 @@ def nifty(day,get):
         if len(pairs)<5:continue
         spot=float(chains[d][min(pairs)]['CE']['UndrlygPric'])
         if spot<=0:continue
-        k=min(sorted(pairs),key=lambda x:abs(x-spot))
+        k=strike if strike is not None else min(sorted(pairs),key=lambda x:abs(x-spot))
+        if k not in pairs:continue
         rate=.06
         f,v,legs=smile(k,d,rate,[(s,*marks) for s,marks in pairs.items() if s!=k])
         if max(abs(s/k-1) for s in legs)>.03:continue
@@ -62,7 +65,8 @@ def nifty(day,get):
         return {'european':card(day,'european',f'NIFTY 50 · {k:g} call',target['FinInstrmNm'],p,inputs,
             'European index option. Both target sides are withheld. Forward and log-strike volatility use the two nearest eligible strikes at the same expiry.',
             'Index points',{'NSE daily file':url},pairs[k][0],'Exchange close','direct',
-            checks=index_pair(k,d,rate,pairs,chains[d],url))}
+            checks=print_checks(k,d,rate,chains[d],url),
+            checkNote='NIFTY index points. For trade checks both peer sides use last prices, excluding the entire target strike. NSE does not give synchronized trade times. The close check above uses official closes.')}
     raise ValueError('No liquid NIFTY expiry')
 
 
@@ -142,12 +146,20 @@ def binary(day,get,rate):
     from .snapshot_math import NY
     import exchange_calendars as xc
     calendar=xc.get_calendar('XNYS')
-    asof=date.fromisoformat(day)
+    history=list(csv.DictReader(io.StringIO(get(SPX).decode('utf-8-sig'))))
+    previous=str(calendar.previous_session(day).date())
+    def level(session):
+        return next(float(x['SP500']) for x in history if x.get('observation_date',x.get('DATE'))==session)
+    try:
+        matched=daily_ranges(day,get,level(previous))
+        if matched:return matched
+    except Exception as exc:
+        logging.warning('Range replay unavailable: %s',type(exc).__name__)
     end=calendar.session_close(day)
     expiry=calendar.next_session(day)
     if calendar.session_close(expiry).tz_convert(NY).hour!=16:return {}
     stamp=int(end.timestamp())
-    spot=next(float(x['SP500']) for x in csv.DictReader(io.StringIO(get(SPX).decode('utf-8-sig'))) if x.get('observation_date',x.get('DATE'))==day)
+    spot=level(day)
     vol=close(get(INDEX.format('VIX9D')),day)/100
     event='KXINX-'+expiry.strftime('%y%b%d').upper()+'H1600'
     listing=json.loads(get(KAL+'/markets?event_ticker='+event))
@@ -167,7 +179,7 @@ def binary(day,get,rate):
             if not 0<bid<=ask<1:continue
             d=(int(calendar.session_close(expiry).timestamp())-stamp)/86400
             def leg(k):return DigitalOption(k,d,'call','cash',1).price_bsm(spot,rate,vol,q=.015)
-            return {'digital':card(day,'digital','SPX range binary',ticker,leg(l)-leg(h),
+            return {'digital':card(day,'digital','SPX range binary',ticker,leg(l)-leg(round(h+.0001,4)),
                 [f'SPX {spot:.2f} · range {l:g} to {h:.4f} · {expiry.date()} close',
                  f'VIX9D {vol:.2%} · rate {rate:.2%} · assumed yield 1.5%'],
                 'YES midpoint for the closing minute. End-of-day volatility is a proxy for the next session.',

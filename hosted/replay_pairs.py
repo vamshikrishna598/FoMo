@@ -1,14 +1,13 @@
 """Rebuild dated contract examples from frozen peer observations with python -m hosted.replay_pairs."""
 import json
 from pathlib import Path
-from .pairs import (date, attach_book, replicated_range, issuer_bulls, record, tencent, american_pair, residual_call, range_price,
-                    variance_future, index_pair, brentq, AmericanOption)
+from .matched import range_rows, RANGE_NOTE
+from .pairs import (date, attach_book, issuer_bulls, record, tencent, american_pair, residual_call,
+                    variance_future, brentq, AmericanOption)
 from derivpricing.instruments.equity import BasketOption, LookbackOption, Autocallable
 
 HK = 'https://www.hkex.com.hk/eng/stat/smstat/dayquot/d261229e.htm'
 US = 'https://www.dolthub.com/repositories/post-no-preference/options'
-NSE = 'https://archives.nseindia.com/content/fo/BhavCopy_NSE_FO_0_0_0_20261229_F_0000.csv.zip'
-KAL = 'https://external-api-read.kalshi.com/trade-api/v2/markets/trades?ticker=KXINX-26DEC{}H1600-B7412&limit=1000'
 VA = 'https://cdn.cboe.com/data/us/futures/market_statistics/historical_data/VA/VA_2027-{}.csv'
 
 
@@ -16,10 +15,11 @@ def replay():
     cases = {}
     def add(key, note, rows):
         cases[key] = dict(note=note, rows=rows)
-    chain = {25400:{side:dict(FinInstrmNm='NIFTY27JAN25400'+side,LastPric=p,TtlTradgVol=1)
-                    for side,p in [('CE',345),('PE',330)]}}
-    add('european','29 Dec · NIFTY points · 25 Jan expiry. Peer strike closes 25,350 and 25,450. Assumed INR rate 6%.',
-        index_pair(25400,27,.06,{25350:(363.8,312.1),25450:(308.6,361.35)},chain,NSE))
+    history=json.loads(Path(__file__).with_name('matched_history.json').read_text())
+    latest=history[-1]
+    add('european','30 Dec · NIFTY points · 25 Jan expiry. Peer last prices at strikes 25,350 and 25,450. Assumed INR rate 6%. Trade times are unavailable.',
+        latest['nifty'])
+    cases['european']['history']=[dict(day=x['day'],rows=x['nifty']) for x in history]
     rate = .04343452054794521
     put,call = american_pair(736.27,31,rate,0,736,(729,'put',7.42),(744,'call',7.96))
     add('american','29 Dec · USD per share · SPY 29 Jan expiry. CRR with 1,000 steps and neighboring 729 put and 744 call mids. Both 736 sides withheld.',
@@ -28,13 +28,8 @@ def replay():
     a,b,_,_ = tencent(date(2026,12,29),348.2,.125,.0135)
     add('asian','29 Dec · HKD per Tencent warrant. Same-issuer 20160 for 13020. Equal IV blend of 20160 and 13249 for 20540. Strike risk remains.',
         [record('HK 13020 · 465 call',a,.02,url=HK), record('HK 20540 · 418 call',b,.165,url=HK)])
-    # KXINXU threshold bid/asks in the minute ending 14:30 UTC. Targets are KXINX.
-    legs = [((.48,.52),(.22,.25)),((.61,.63),(.28,.31))]
-    bands = [replicated_range(*pair) for pair in legs]
-    base = [range_price(7395,9.78,3.697268),range_price(7406.85,7.71,28.456035)]
-    add('digital',f'USD per $1. KXINXU 7,400 minus 7,425 YES quotes at 09:30 ET. Synthetic leg ranges $0.23–0.30 and $0.30–0.35 before fees. VIX1D estimates {base[0]:.4f} and {base[1]:.4f}. Targets traded 4 and 28 seconds later.',
-        [record(f'{d} Dec · B7412',band[0],m,'Replication',KAL.format(d))
-         for d,band,m in zip([28,29],bands,[.28,.31])])
+    add('digital','30 Dec · '+RANGE_NOTE,range_rows(latest['ranges']))
+    cases['digital']['history']=[dict(day=x['day'],rows=x['ranges']) for x in history]
     aug,october = issuer_bulls(19.71,.120,.085)
     residuals = [residual_call(19.71,k,h,d,.62)[1] for k,h,d in [(15.4,16,241),(12.9,13.5,302)]]
     add('barrier',f'29 Dec · HKD per Lenovo bull certificate. SG funding implied by 58007 and 55246. Separate residual-value scenarios at 62% volatility give {residuals[0]:.5f} and {residuals[1]:.5f}. Neither validates a zero-rebate barrier.',
@@ -68,11 +63,6 @@ def replay():
         ('barrier',[(.044,.045),(.069,.071)],'Close',HK)]:
         for row,(bid,ask) in zip(cases[key]['rows'],quotes,strict=True):
             attach_book(row,bid,ask,timing,url)
-    for row,(day,ts,bid,ask,age) in zip(cases['digital']['rows'],[
-            (28,1798468200,.28,.29,0),(29,1798554600,.31,.34,60)],strict=True):
-        url = ('https://external-api-read.kalshi.com/trade-api/v2/series/KXINX/markets/'
-               f'KXINX-26DEC{day}H1600-B7412/candlesticks?start_ts={ts-600}&end_ts={ts}&period_interval=1')
-        attach_book(row,bid,ask,'Earlier by 60s' if age else 'Same minute',url)
     return cases
 
 

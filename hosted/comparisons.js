@@ -160,7 +160,7 @@ function contractChecks(target,key,card){
     const table=add(wrap,'table','');
     table.setAttribute('aria-label',title);
     const head=table.createTHead().insertRow();
-    for(const label of ['Instrument','Estimate','Last trade','Trade gap','Bid / ask','Spread','Mid gap','Result','Data quality'])add(head,'th',label).scope='col';
+    for(const label of ['Instrument','Estimate',rows.some(x=>x.measure==='VWAP')?'Trade VWAP':'Last trade','Trade gap','Bid / ask','Spread','Mid gap','Result','Data quality'])add(head,'th',label).scope='col';
     const body=table.createTBody();
     const fmt=n=>n.toFixed(n<1?5:3);
     for(const row of rows){
@@ -179,15 +179,49 @@ function contractChecks(target,key,card){
       tr.insertCell().textContent=a.quality+(row.quality&&row.quality!=='Trade'?' · '+row.quality:'');
     }
     add(group,'small',note);
+    for(const row of rows)if(row.measure==='VWAP'){
+      const line=add(group,'p',row.name+' · '+row.matched+'/'+row.total+' trades matched · '+row.inside+' inside synthetic spread · ');
+      linked(line,'Lower leg',row.legs?.[0]);line.append(' · ');linked(line,'Upper leg',row.legs?.[1]);
+    }
   };
   add(group,'h2','Contract checks');
   add(group,'p',limitText(key)).className='checkLimits';
   const fresh=Array.isArray(card.checks)?card.checks.filter(r=>r&&Number.isFinite(r.price)&&r.price>=0).slice(0,2):[];
   if(fresh.length)draw(fresh,'Snapshot · '+card.date,card.checkNote||(key==='asian'?'Target quotes are excluded. Strike mismatch remains.':'Trades may predate closing inputs. Both target sides are held out.'));
   if(fresh.length<2)draw(saved.rows,'Historical examples · December 2026 · fixed inputs',saved.note);
+    if(saved.history){
+    const history=add(group,'details','');
+    add(history,'summary','Seven-session replay · 21–30 Dec 2026');
+    const binary=key==='digital';
+    add(history,'p',binary?'Fixed SPX ranges, new expiry each day. Matched counts require both threshold quotes in the preceding completed minute. Coverage counts trades inside the synthetic bid–ask interval.':'Fixed NIFTY 25,400 strike, 25 January 2027 expiry. Both sides are held out. The desk above may select a different strike.');
+    const scroll=add(history,'div','');
+    scroll.className='priceScroll';scroll.tabIndex=0;
+    const table=add(scroll,'table','');
+    const head=table.createTHead().insertRow();
+    const columns=['Date','Contract','Estimate',binary?'Trade VWAP':'Last trade','Trade gap'];
+    if(binary)columns.push('Matched / total','Inside / matched','Threshold quotes');
+    for(const label of columns)add(head,'th',label).scope='col';
+    const body=table.createTBody();
+    for(const day of saved.history.slice().reverse())for(const x of day.rows){
+      const tr=body.insertRow();
+      tr.insertCell().textContent=day.day;
+      linked(tr.insertCell(),x.name||x.ticker,x.url||x.source);
+      for(const n of [x.price,x.market])tr.insertCell().textContent=Number.isFinite(n)?n.toFixed(binary?5:2):'—';
+      const gap=x.market>0?100*(x.price/x.market-1):null;
+      const diff=tr.insertCell();
+      diff.textContent=signedGap(gap);
+      if(gap!=null&&Math.abs(gap)>priceLimits[key][1]+1e-9)diff.className='breach';
+      if(binary){
+        tr.insertCell().textContent=x.matched+' / '+x.total;
+        tr.insertCell().textContent=x.matched?x.inside+' / '+x.matched:'—';
+        const sources=tr.insertCell();
+        linked(sources,'Lower',x.legs[0]);sources.append(' · ');linked(sources,'Upper',x.legs[1]);
+      }
+    }
+  }
   const help=add(group,'details','');
   add(help,'summary','How to read these checks');
-  add(help,'p','Signed gaps use the reference as denominator. The result uses a matched midpoint where available. With no matched quote it uses the displayed trade or mark. Trade gaps above tolerance are highlighted separately. Earlier quotes are informational only.');
+  add(help,'p','Signed gaps use the reference as denominator. The result uses a matched midpoint where available. VWAP means volume-weighted average price. A partial target book cannot supply a matched midpoint. With no matched quote it uses the displayed trade or mark. Trade gaps above tolerance are highlighted separately. Earlier quotes are informational only.');
   add(help,'p','Market consistent requires a direct, aligned quote with the model inside the spread. Wide means the half-spread exceeds the product tolerance. EOD quotes lack confirmed execution-time alignment. Benchmarks cannot validate a different payoff. These examples do not follow ticket edits.');
   target.append(group);
 }
@@ -195,21 +229,220 @@ function contractChecks(target,key,card){
 // Frozen contract replay
 const datedChecks = {
   "european": {
-    "note": "29 Dec \u00b7 NIFTY points \u00b7 25 Jan expiry. Peer strike closes 25,350 and 25,450. Assumed INR rate 6%.",
+    "note": "30 Dec \u00b7 NIFTY points \u00b7 25 Jan expiry. Peer last prices at strikes 25,350 and 25,450. Assumed INR rate 6%. Trade times are unavailable.",
     "rows": [
       {
         "name": "NIFTY27JAN25400CE",
-        "price": 335.5538525623124,
-        "market": 345.0,
+        "price": 257.42371975653987,
+        "market": 255.45,
         "quality": "Trade",
-        "url": "https://archives.nseindia.com/content/fo/BhavCopy_NSE_FO_0_0_0_20261229_F_0000.csv.zip"
+        "url": "https://archives.nseindia.com/content/fo/BhavCopy_NSE_FO_0_0_0_20261230_F_0000.csv.zip",
+        "peerStrikes": [
+          25350.0,
+          25450.0
+        ]
       },
       {
         "name": "NIFTY27JAN25400PE",
-        "price": 336.0788525623102,
-        "market": 330.0,
+        "price": 431.04871975653987,
+        "market": 429.0,
         "quality": "Trade",
-        "url": "https://archives.nseindia.com/content/fo/BhavCopy_NSE_FO_0_0_0_20261229_F_0000.csv.zip"
+        "url": "https://archives.nseindia.com/content/fo/BhavCopy_NSE_FO_0_0_0_20261230_F_0000.csv.zip",
+        "peerStrikes": [
+          25350.0,
+          25450.0
+        ]
+      }
+    ],
+    "history": [
+      {
+        "day": "2026-12-21",
+        "rows": [
+          {
+            "name": "NIFTY27JAN25400CE",
+            "price": 611.6523769949745,
+            "market": 615.1,
+            "quality": "Trade",
+            "url": "https://archives.nseindia.com/content/fo/BhavCopy_NSE_FO_0_0_0_20261221_F_0000.csv.zip",
+            "peerStrikes": [
+              25350.0,
+              25450.0
+            ]
+          },
+          {
+            "name": "NIFTY27JAN25400PE",
+            "price": 262.9023769949745,
+            "market": 265.0,
+            "quality": "Trade",
+            "url": "https://archives.nseindia.com/content/fo/BhavCopy_NSE_FO_0_0_0_20261221_F_0000.csv.zip",
+            "peerStrikes": [
+              25350.0,
+              25450.0
+            ]
+          }
+        ]
+      },
+      {
+        "day": "2026-12-22",
+        "rows": [
+          {
+            "name": "NIFTY27JAN25400CE",
+            "price": 539.9720847556564,
+            "market": 532.55,
+            "quality": "Trade",
+            "url": "https://archives.nseindia.com/content/fo/BhavCopy_NSE_FO_0_0_0_20261222_F_0000.csv.zip",
+            "peerStrikes": [
+              25350.0,
+              25450.0
+            ]
+          },
+          {
+            "name": "NIFTY27JAN25400PE",
+            "price": 281.4220847556571,
+            "market": 280.75,
+            "quality": "Trade",
+            "url": "https://archives.nseindia.com/content/fo/BhavCopy_NSE_FO_0_0_0_20261222_F_0000.csv.zip",
+            "peerStrikes": [
+              25350.0,
+              25450.0
+            ]
+          }
+        ]
+      },
+      {
+        "day": "2026-12-23",
+        "rows": [
+          {
+            "name": "NIFTY27JAN25400CE",
+            "price": 544.5577809336064,
+            "market": 544.05,
+            "quality": "Trade",
+            "url": "https://archives.nseindia.com/content/fo/BhavCopy_NSE_FO_0_0_0_20261223_F_0000.csv.zip",
+            "peerStrikes": [
+              25350.0,
+              25450.0
+            ]
+          },
+          {
+            "name": "NIFTY27JAN25400PE",
+            "price": 263.35778093361114,
+            "market": 264.7,
+            "quality": "Trade",
+            "url": "https://archives.nseindia.com/content/fo/BhavCopy_NSE_FO_0_0_0_20261223_F_0000.csv.zip",
+            "peerStrikes": [
+              25350.0,
+              25450.0
+            ]
+          }
+        ]
+      },
+      {
+        "day": "2026-12-24",
+        "rows": [
+          {
+            "name": "NIFTY27JAN25400CE",
+            "price": 364.9856748111124,
+            "market": 365.35,
+            "quality": "Trade",
+            "url": "https://archives.nseindia.com/content/fo/BhavCopy_NSE_FO_0_0_0_20261224_F_0000.csv.zip",
+            "peerStrikes": [
+              25350.0,
+              25450.0
+            ]
+          },
+          {
+            "name": "NIFTY27JAN25400PE",
+            "price": 358.2356748111142,
+            "market": 359.5,
+            "quality": "Trade",
+            "url": "https://archives.nseindia.com/content/fo/BhavCopy_NSE_FO_0_0_0_20261224_F_0000.csv.zip",
+            "peerStrikes": [
+              25350.0,
+              25450.0
+            ]
+          }
+        ]
+      },
+      {
+        "day": "2026-12-28",
+        "rows": [
+          {
+            "name": "NIFTY27JAN25400CE",
+            "price": 405.79244281555475,
+            "market": 405.7,
+            "quality": "Trade",
+            "url": "https://archives.nseindia.com/content/fo/BhavCopy_NSE_FO_0_0_0_20261228_F_0000.csv.zip",
+            "peerStrikes": [
+              25350.0,
+              25450.0
+            ]
+          },
+          {
+            "name": "NIFTY27JAN25400PE",
+            "price": 287.2174428155522,
+            "market": 288.5,
+            "quality": "Trade",
+            "url": "https://archives.nseindia.com/content/fo/BhavCopy_NSE_FO_0_0_0_20261228_F_0000.csv.zip",
+            "peerStrikes": [
+              25350.0,
+              25450.0
+            ]
+          }
+        ]
+      },
+      {
+        "day": "2026-12-29",
+        "rows": [
+          {
+            "name": "NIFTY27JAN25400CE",
+            "price": 344.1896873599453,
+            "market": 345.0,
+            "quality": "Trade",
+            "url": "https://archives.nseindia.com/content/fo/BhavCopy_NSE_FO_0_0_0_20261229_F_0000.csv.zip",
+            "peerStrikes": [
+              25350.0,
+              25450.0
+            ]
+          },
+          {
+            "name": "NIFTY27JAN25400PE",
+            "price": 327.03968735994385,
+            "market": 330.0,
+            "quality": "Trade",
+            "url": "https://archives.nseindia.com/content/fo/BhavCopy_NSE_FO_0_0_0_20261229_F_0000.csv.zip",
+            "peerStrikes": [
+              25350.0,
+              25450.0
+            ]
+          }
+        ]
+      },
+      {
+        "day": "2026-12-30",
+        "rows": [
+          {
+            "name": "NIFTY27JAN25400CE",
+            "price": 257.42371975653987,
+            "market": 255.45,
+            "quality": "Trade",
+            "url": "https://archives.nseindia.com/content/fo/BhavCopy_NSE_FO_0_0_0_20261230_F_0000.csv.zip",
+            "peerStrikes": [
+              25350.0,
+              25450.0
+            ]
+          },
+          {
+            "name": "NIFTY27JAN25400PE",
+            "price": 431.04871975653987,
+            "market": 429.0,
+            "quality": "Trade",
+            "url": "https://archives.nseindia.com/content/fo/BhavCopy_NSE_FO_0_0_0_20261230_F_0000.csv.zip",
+            "peerStrikes": [
+              25350.0,
+              25450.0
+            ]
+          }
+        ]
       }
     ]
   },
@@ -268,29 +501,315 @@ const datedChecks = {
     ]
   },
   "digital": {
-    "note": "USD per $1. KXINXU 7,400 minus 7,425 YES quotes at 09:30 ET. Synthetic leg ranges $0.23\u20130.30 and $0.30\u20130.35 before fees. VIX1D estimates 0.2040 and 0.2734. Targets traded 4 and 28 seconds later.",
+    "note": "30 Dec \u00b7 USD per $1 range. Each trade from 09:30 to 10:00 ET uses two independent threshold books from the last completed minute. Both averages use matched trade sizes. The synthetic interval excludes fees and is not the target book.",
     "rows": [
       {
-        "name": "28 Dec \u00b7 B7412",
-        "price": 0.265,
-        "market": 0.28,
+        "name": "KXINX-26DEC30H1600-B7387",
+        "price": 0.388780487804878,
+        "market": 0.3792682926829269,
         "quality": "Replication",
-        "url": "https://external-api-read.kalshi.com/trade-api/v2/markets/trades?ticker=KXINX-26DEC28H1600-B7412&limit=1000",
-        "bid": 0.28,
-        "ask": 0.29,
-        "timing": "Same minute",
-        "bookSource": "https://external-api-read.kalshi.com/trade-api/v2/series/KXINX/markets/KXINX-26DEC28H1600-B7412/candlesticks?start_ts=1798467600&end_ts=1798468200&period_interval=1"
+        "url": "https://external-api-read.kalshi.com/trade-api/v2/markets/trades?ticker=KXINX-26DEC30H1600-B7387&limit=1000",
+        "total": 6,
+        "matched": 4,
+        "inside": 4,
+        "low": 0.36439024390243907,
+        "high": 0.413170731707317,
+        "legs": [
+          "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC30H1600-T7374.9999/candlesticks?start_ts=1798639200&end_ts=1798642800&period_interval=1",
+          "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC30H1600-T7399.9999/candlesticks?start_ts=1798639200&end_ts=1798642800&period_interval=1"
+        ],
+        "measure": "VWAP",
+        "bid": 0.36634146341463414,
+        "ask": 0.3792682926829269,
+        "timing": "Weighted minutes",
+        "bookSource": "https://external-api-read.kalshi.com/trade-api/v2/series/KXINX/markets/KXINX-26DEC30H1600-B7387/candlesticks?start_ts=1798639200&end_ts=1798642800&period_interval=1"
       },
       {
-        "name": "29 Dec \u00b7 B7412",
-        "price": 0.32499999999999996,
-        "market": 0.31,
+        "name": "KXINX-26DEC30H1600-B7412",
+        "price": 0.34137767584097856,
+        "market": 0.3438379204892966,
         "quality": "Replication",
-        "url": "https://external-api-read.kalshi.com/trade-api/v2/markets/trades?ticker=KXINX-26DEC29H1600-B7412&limit=1000",
-        "bid": 0.31,
-        "ask": 0.34,
-        "timing": "Earlier by 60s",
-        "bookSource": "https://external-api-read.kalshi.com/trade-api/v2/series/KXINX/markets/KXINX-26DEC29H1600-B7412/candlesticks?start_ts=1798554000&end_ts=1798554600&period_interval=1"
+        "url": "https://external-api-read.kalshi.com/trade-api/v2/markets/trades?ticker=KXINX-26DEC30H1600-B7412&limit=1000",
+        "total": 12,
+        "matched": 12,
+        "inside": 11,
+        "low": 0.31934556574923545,
+        "high": 0.36340978593272166,
+        "legs": [
+          "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC30H1600-T7399.9999/candlesticks?start_ts=1798639200&end_ts=1798642800&period_interval=1",
+          "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC30H1600-T7424.9999/candlesticks?start_ts=1798639200&end_ts=1798642800&period_interval=1"
+        ],
+        "measure": "VWAP",
+        "bid": 0.33228134556574923,
+        "ask": 0.35604892966360857,
+        "timing": "Weighted minutes",
+        "bookSource": "https://external-api-read.kalshi.com/trade-api/v2/series/KXINX/markets/KXINX-26DEC30H1600-B7412/candlesticks?start_ts=1798639200&end_ts=1798642800&period_interval=1"
+      }
+    ],
+    "history": [
+      {
+        "day": "2026-12-21",
+        "rows": [
+          {
+            "total": 0,
+            "matched": 0,
+            "inside": 0,
+            "bookSource": "https://external-api-read.kalshi.com/trade-api/v2/series/KXINX/markets/KXINX-26DEC21H1600-B7387/candlesticks?start_ts=1797861600&end_ts=1797865200&period_interval=1",
+            "ticker": "KXINX-26DEC21H1600-B7387",
+            "source": "https://external-api-read.kalshi.com/trade-api/v2/markets/trades?ticker=KXINX-26DEC21H1600-B7387&limit=1000",
+            "legs": [
+              "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC21H1600-T7374.9999/candlesticks?start_ts=1797861600&end_ts=1797865200&period_interval=1",
+              "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC21H1600-T7399.9999/candlesticks?start_ts=1797861600&end_ts=1797865200&period_interval=1"
+            ]
+          },
+          {
+            "total": 1,
+            "matched": 0,
+            "inside": 0,
+            "bookSource": "https://external-api-read.kalshi.com/trade-api/v2/series/KXINX/markets/KXINX-26DEC21H1600-B7412/candlesticks?start_ts=1797861600&end_ts=1797865200&period_interval=1",
+            "ticker": "KXINX-26DEC21H1600-B7412",
+            "source": "https://external-api-read.kalshi.com/trade-api/v2/markets/trades?ticker=KXINX-26DEC21H1600-B7412&limit=1000",
+            "legs": [
+              "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC21H1600-T7399.9999/candlesticks?start_ts=1797861600&end_ts=1797865200&period_interval=1",
+              "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC21H1600-T7424.9999/candlesticks?start_ts=1797861600&end_ts=1797865200&period_interval=1"
+            ]
+          }
+        ]
+      },
+      {
+        "day": "2026-12-22",
+        "rows": [
+          {
+            "total": 0,
+            "matched": 0,
+            "inside": 0,
+            "bookSource": "https://external-api-read.kalshi.com/trade-api/v2/series/KXINX/markets/KXINX-26DEC22H1600-B7387/candlesticks?start_ts=1797948000&end_ts=1797951600&period_interval=1",
+            "ticker": "KXINX-26DEC22H1600-B7387",
+            "source": "https://external-api-read.kalshi.com/trade-api/v2/markets/trades?ticker=KXINX-26DEC22H1600-B7387&limit=1000",
+            "legs": [
+              "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC22H1600-T7374.9999/candlesticks?start_ts=1797948000&end_ts=1797951600&period_interval=1",
+              "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC22H1600-T7399.9999/candlesticks?start_ts=1797948000&end_ts=1797951600&period_interval=1"
+            ]
+          },
+          {
+            "total": 1,
+            "matched": 0,
+            "inside": 0,
+            "bookSource": "https://external-api-read.kalshi.com/trade-api/v2/series/KXINX/markets/KXINX-26DEC22H1600-B7412/candlesticks?start_ts=1797948000&end_ts=1797951600&period_interval=1",
+            "ticker": "KXINX-26DEC22H1600-B7412",
+            "source": "https://external-api-read.kalshi.com/trade-api/v2/markets/trades?ticker=KXINX-26DEC22H1600-B7412&limit=1000",
+            "legs": [
+              "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC22H1600-T7399.9999/candlesticks?start_ts=1797948000&end_ts=1797951600&period_interval=1",
+              "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC22H1600-T7424.9999/candlesticks?start_ts=1797948000&end_ts=1797951600&period_interval=1"
+            ]
+          }
+        ]
+      },
+      {
+        "day": "2026-12-23",
+        "rows": [
+          {
+            "total": 3,
+            "matched": 3,
+            "inside": 3,
+            "price": 0.06150660264105642,
+            "market": 0.08200480192076831,
+            "low": 0.03500600240096038,
+            "high": 0.08800720288115246,
+            "bid": 0.05500600240096039,
+            "ask": 0.08200480192076831,
+            "observed": 3,
+            "bookSource": "https://external-api-read.kalshi.com/trade-api/v2/series/KXINX/markets/KXINX-26DEC23H1600-B7387/candlesticks?start_ts=1798034400&end_ts=1798038000&period_interval=1",
+            "ticker": "KXINX-26DEC23H1600-B7387",
+            "source": "https://external-api-read.kalshi.com/trade-api/v2/markets/trades?ticker=KXINX-26DEC23H1600-B7387&limit=1000",
+            "legs": [
+              "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC23H1600-T7374.9999/candlesticks?start_ts=1798034400&end_ts=1798038000&period_interval=1",
+              "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC23H1600-T7399.9999/candlesticks?start_ts=1798034400&end_ts=1798038000&period_interval=1"
+            ]
+          },
+          {
+            "total": 1,
+            "matched": 0,
+            "inside": 0,
+            "bookSource": "https://external-api-read.kalshi.com/trade-api/v2/series/KXINX/markets/KXINX-26DEC23H1600-B7412/candlesticks?start_ts=1798034400&end_ts=1798038000&period_interval=1",
+            "ticker": "KXINX-26DEC23H1600-B7412",
+            "source": "https://external-api-read.kalshi.com/trade-api/v2/markets/trades?ticker=KXINX-26DEC23H1600-B7412&limit=1000",
+            "legs": [
+              "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC23H1600-T7399.9999/candlesticks?start_ts=1798034400&end_ts=1798038000&period_interval=1",
+              "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC23H1600-T7424.9999/candlesticks?start_ts=1798034400&end_ts=1798038000&period_interval=1"
+            ]
+          }
+        ]
+      },
+      {
+        "day": "2026-12-24",
+        "rows": [
+          {
+            "total": 8,
+            "matched": 7,
+            "inside": 7,
+            "price": 0.34695121951219515,
+            "market": 0.33420731707317064,
+            "low": 0.30835365853658536,
+            "high": 0.38554878048780483,
+            "bid": 0.333780487804878,
+            "ask": 0.37097560975609756,
+            "observed": 7,
+            "bookSource": "https://external-api-read.kalshi.com/trade-api/v2/series/KXINX/markets/KXINX-26DEC24H1300-B7387/candlesticks?start_ts=1798120800&end_ts=1798124400&period_interval=1",
+            "ticker": "KXINX-26DEC24H1300-B7387",
+            "source": "https://external-api-read.kalshi.com/trade-api/v2/markets/trades?ticker=KXINX-26DEC24H1300-B7387&limit=1000",
+            "legs": [
+              "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC24H1300-T7374.9999/candlesticks?start_ts=1798120800&end_ts=1798124400&period_interval=1",
+              "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC24H1300-T7399.9999/candlesticks?start_ts=1798120800&end_ts=1798124400&period_interval=1"
+            ]
+          },
+          {
+            "total": 8,
+            "matched": 7,
+            "inside": 7,
+            "price": 0.43317901234567907,
+            "market": 0.4430246913580247,
+            "low": 0.39845679012345686,
+            "high": 0.4679012345679013,
+            "bid": 0.4430246913580247,
+            "ask": 0.47456790123456793,
+            "observed": 7,
+            "bookSource": "https://external-api-read.kalshi.com/trade-api/v2/series/KXINX/markets/KXINX-26DEC24H1300-B7412/candlesticks?start_ts=1798120800&end_ts=1798124400&period_interval=1",
+            "ticker": "KXINX-26DEC24H1300-B7412",
+            "source": "https://external-api-read.kalshi.com/trade-api/v2/markets/trades?ticker=KXINX-26DEC24H1300-B7412&limit=1000",
+            "legs": [
+              "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC24H1300-T7399.9999/candlesticks?start_ts=1798120800&end_ts=1798124400&period_interval=1",
+              "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC24H1300-T7424.9999/candlesticks?start_ts=1798120800&end_ts=1798124400&period_interval=1"
+            ]
+          }
+        ]
+      },
+      {
+        "day": "2026-12-28",
+        "rows": [
+          {
+            "total": 5,
+            "matched": 5,
+            "inside": 5,
+            "price": 0.2751879010082493,
+            "market": 0.29166819431714025,
+            "low": 0.25,
+            "high": 0.3003758020164986,
+            "bid": 0.2735838680109991,
+            "ask": 0.28679193400549957,
+            "observed": 5,
+            "bookSource": "https://external-api-read.kalshi.com/trade-api/v2/series/KXINX/markets/KXINX-26DEC28H1600-B7387/candlesticks?start_ts=1798466400&end_ts=1798470000&period_interval=1",
+            "ticker": "KXINX-26DEC28H1600-B7387",
+            "source": "https://external-api-read.kalshi.com/trade-api/v2/markets/trades?ticker=KXINX-26DEC28H1600-B7387&limit=1000",
+            "legs": [
+              "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC28H1600-T7374.9999/candlesticks?start_ts=1798466400&end_ts=1798470000&period_interval=1",
+              "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC28H1600-T7399.9999/candlesticks?start_ts=1798466400&end_ts=1798470000&period_interval=1"
+            ]
+          },
+          {
+            "total": 4,
+            "matched": 4,
+            "inside": 4,
+            "price": 0.2546428571428571,
+            "market": 0.25999999999999995,
+            "low": 0.22642857142857142,
+            "high": 0.28285714285714286,
+            "bid": 0.2557142857142857,
+            "ask": 0.27,
+            "observed": 4,
+            "bookSource": "https://external-api-read.kalshi.com/trade-api/v2/series/KXINX/markets/KXINX-26DEC28H1600-B7412/candlesticks?start_ts=1798466400&end_ts=1798470000&period_interval=1",
+            "ticker": "KXINX-26DEC28H1600-B7412",
+            "source": "https://external-api-read.kalshi.com/trade-api/v2/markets/trades?ticker=KXINX-26DEC28H1600-B7412&limit=1000",
+            "legs": [
+              "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC28H1600-T7399.9999/candlesticks?start_ts=1798466400&end_ts=1798470000&period_interval=1",
+              "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC28H1600-T7424.9999/candlesticks?start_ts=1798466400&end_ts=1798470000&period_interval=1"
+            ]
+          }
+        ]
+      },
+      {
+        "day": "2026-12-29",
+        "rows": [
+          {
+            "total": 2,
+            "matched": 2,
+            "inside": 2,
+            "price": 0.2061538461538462,
+            "market": 0.22923076923076927,
+            "low": 0.1815384615384616,
+            "high": 0.23076923076923084,
+            "bid": 0.19,
+            "ask": 0.22923076923076927,
+            "observed": 2,
+            "bookSource": "https://external-api-read.kalshi.com/trade-api/v2/series/KXINX/markets/KXINX-26DEC29H1600-B7387/candlesticks?start_ts=1798552800&end_ts=1798556400&period_interval=1",
+            "ticker": "KXINX-26DEC29H1600-B7387",
+            "source": "https://external-api-read.kalshi.com/trade-api/v2/markets/trades?ticker=KXINX-26DEC29H1600-B7387&limit=1000",
+            "legs": [
+              "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC29H1600-T7374.9999/candlesticks?start_ts=1798552800&end_ts=1798556400&period_interval=1",
+              "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC29H1600-T7399.9999/candlesticks?start_ts=1798552800&end_ts=1798556400&period_interval=1"
+            ]
+          },
+          {
+            "total": 5,
+            "matched": 5,
+            "inside": 5,
+            "price": 0.3648081734778982,
+            "market": 0.35418682235196003,
+            "low": 0.3370975813177648,
+            "high": 0.3925187656380317,
+            "observed": 1,
+            "bookSource": "https://external-api-read.kalshi.com/trade-api/v2/series/KXINX/markets/KXINX-26DEC29H1600-B7412/candlesticks?start_ts=1798552800&end_ts=1798556400&period_interval=1",
+            "ticker": "KXINX-26DEC29H1600-B7412",
+            "source": "https://external-api-read.kalshi.com/trade-api/v2/markets/trades?ticker=KXINX-26DEC29H1600-B7412&limit=1000",
+            "legs": [
+              "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC29H1600-T7399.9999/candlesticks?start_ts=1798552800&end_ts=1798556400&period_interval=1",
+              "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC29H1600-T7424.9999/candlesticks?start_ts=1798552800&end_ts=1798556400&period_interval=1"
+            ]
+          }
+        ]
+      },
+      {
+        "day": "2026-12-30",
+        "rows": [
+          {
+            "total": 6,
+            "matched": 4,
+            "inside": 4,
+            "price": 0.388780487804878,
+            "market": 0.3792682926829269,
+            "low": 0.36439024390243907,
+            "high": 0.413170731707317,
+            "bid": 0.36634146341463414,
+            "ask": 0.3792682926829269,
+            "observed": 4,
+            "bookSource": "https://external-api-read.kalshi.com/trade-api/v2/series/KXINX/markets/KXINX-26DEC30H1600-B7387/candlesticks?start_ts=1798639200&end_ts=1798642800&period_interval=1",
+            "ticker": "KXINX-26DEC30H1600-B7387",
+            "source": "https://external-api-read.kalshi.com/trade-api/v2/markets/trades?ticker=KXINX-26DEC30H1600-B7387&limit=1000",
+            "legs": [
+              "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC30H1600-T7374.9999/candlesticks?start_ts=1798639200&end_ts=1798642800&period_interval=1",
+              "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC30H1600-T7399.9999/candlesticks?start_ts=1798639200&end_ts=1798642800&period_interval=1"
+            ]
+          },
+          {
+            "total": 12,
+            "matched": 12,
+            "inside": 11,
+            "price": 0.34137767584097856,
+            "market": 0.3438379204892966,
+            "low": 0.31934556574923545,
+            "high": 0.36340978593272166,
+            "bid": 0.33228134556574923,
+            "ask": 0.35604892966360857,
+            "observed": 12,
+            "bookSource": "https://external-api-read.kalshi.com/trade-api/v2/series/KXINX/markets/KXINX-26DEC30H1600-B7412/candlesticks?start_ts=1798639200&end_ts=1798642800&period_interval=1",
+            "ticker": "KXINX-26DEC30H1600-B7412",
+            "source": "https://external-api-read.kalshi.com/trade-api/v2/markets/trades?ticker=KXINX-26DEC30H1600-B7412&limit=1000",
+            "legs": [
+              "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC30H1600-T7399.9999/candlesticks?start_ts=1798639200&end_ts=1798642800&period_interval=1",
+              "https://external-api-read.kalshi.com/trade-api/v2/series/KXINXU/markets/KXINXU-26DEC30H1600-T7424.9999/candlesticks?start_ts=1798639200&end_ts=1798642800&period_interval=1"
+            ]
+          }
+        ]
       }
     ]
   },

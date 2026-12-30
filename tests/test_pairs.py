@@ -30,7 +30,7 @@ def test_two_per_page_and_no_invented_mark():
         for x in case['rows']:
             assert x['price']>0
             assert (x['market'] is None)==(key in {'basket','lookback','autocallable'})
-    assert cases['digital']['rows'][0]['price']==pytest.approx(.265)
+    assert cases['digital']['rows'][0]['price']==pytest.approx(.3887804878)
 
 
 def test_model_only_daily_pairs(monkeypatch):
