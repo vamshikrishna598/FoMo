@@ -2,7 +2,7 @@
 
 The public desk covers AMZN, NVDA, AAPL, MSFT, META, TSLA and SPY. The displayed
 close is the valuation date. No login, market API key or persistent Render disk
-is required. This build does not request Yahoo data. The local desk is unchanged.
+is required. Instrument comparisons use dated public observations. See RENDER_SETUP.md.
 
 ## Sources and reuse
 
@@ -10,7 +10,7 @@ is required. This build does not request Yahoo data. The local desk is unchanged
 and [post-no-preference/stocks](https://www.dolthub.com/repositories/post-no-preference/stocks)
 supply the option bids, asks and same-date stock closes. The publisher labels
 the compilation CC BY-SA 4.0. FoMo filters these tables and adds calculated
-IVs and fitted values. The adapted snapshot is shared under
+IVs and fitted values. The adapted DoltHub book is shared under
 [CC BY-SA 4.0](DATA-LICENSE.md), separately from the code. The publisher covers
 selected strikes and expiries. Check upstream permissions before wider redistribution.
 
@@ -29,7 +29,7 @@ price. Long-dated products may require manual volatility. P&L examples are synth
 
 The workflow on main runs at 09:47, 12:47 and 18:47 New York time on weekdays.
 It targets the session preceding the most recent NYSE opening. Late data
-and market holidays are expected. Repeated runs skip already published dates.
+and market holidays are expected. Repeated runs retry optional daily comparisons for the same date.
 The workflow checks out deploy/render for the builder and market-data for
 the output. Only a complete snapshot advances the data branch. Failed updates
 leave the existing data in place. Use Actions → FoMo end-of-day snapshots →
@@ -43,14 +43,14 @@ No redeploy is needed for a new snapshot.
 
 ## Verify
 
-Open /market-check.html for the three primary tickers. For a single symbol use
+Open /api/comparisons to inspect the dated product cards. For a single symbol use
 /market/SPY?diagnostic=true. The /healthz endpoint only checks asset availability.
 For local testing use Python 3.12 from the root of this branch.
 
 ```sh
 python -m pip install ".[ui,dev]" "exchange-calendars==4.13.4"
 python -m hosted.prepare
-python -m pytest tests/test_hosted* tests/test_eod_snapshot.py
+python -m pytest tests/test_market_session.py tests/test_daily.py
 python -m uvicorn hosted.app:app --port 8000
 ```
 

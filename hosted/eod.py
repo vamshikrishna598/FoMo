@@ -11,7 +11,7 @@ from types import SimpleNamespace
 import pandas as pd
 import requests
 
-from .market import (
+from .snapshot_math import (
     NY,
     calibrate,
     extract,
@@ -142,12 +142,26 @@ def build(day):
     return assemble(day, spots, chains, curve)
 
 
-if __name__ == "__main__":
-    target = session_date(datetime.now(timezone.utc))
-    path = Path("snapshot.json")
-    if not path.exists() or json.loads(path.read_text())["date"] < str(target):
-        result = build(target)
-        temp = path.with_suffix(".tmp")
-        temp.write_text(json.dumps(result, allow_nan=False, separators=(",", ":")) + "\n")
-        temp.replace(path)
-    print("Snapshot ready", target)
+def publish(path, target, *, external=True):
+    # A rerun for the same session retries missing side feeds without refetching the book.
+    from .daily import generate
+    from .feed import validate
+    prior=json.loads(path.read_text()) if path.exists() else None
+    if prior and prior["date"]>str(target):
+        validate(prior)
+        return
+    data=build(target) if not prior or prior["date"]<str(target) else dict(prior)
+    if data['date']!=str(target): raise ValueError("Unexpected snapshot date")
+    data.pop('comparisons',None)
+    validate(data)
+    data["comparisons"]=generate(data,external=external,prior=prior)
+    validate(data)
+    temp=path.with_suffix(".tmp")
+    temp.write_text(json.dumps(data,allow_nan=False,separators=(",",":"))+"\n")
+    temp.replace(path)
+    for key,item in data["comparisons"].items():
+        print(target,key,item["basis"],item["code"],item["price"],item["market"])
+
+
+if __name__=="__main__":
+    publish(Path("snapshot.json"),session_date(datetime.now(timezone.utc)))

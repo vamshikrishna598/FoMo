@@ -148,3 +148,51 @@ function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&am
  document.addEventListener('keydown',e=>{if(e.key==='Escape')hide()});
  window.addEventListener('scroll',hide,true);
 })();
+
+// Identical units and observation times are essential for a meaningful spread check.
+const quoteRequirements={
+  american:'Match exercise style, deliverable, expiry, strike and side.',
+  european:'Match European exercise and settlement. US stock options allow early exercise.',
+  barrier:'Match direction, monitoring, rebate and prior barrier touches.',
+  digital:'Match the payout, trigger, settlement and expiry.',
+  basket:'Match constituents, weights, currency, strike and expiry.',
+  autocallable:'Match denomination, initial fixings, observation dates, barriers, issuer and coupon history.',
+  variance:'Use the swap PV in dollars at the same notional, strike and accrual. A volatility quote or futures settlement has different units.',
+  convertible:'Match the bond identifier, conversion terms, accrued interest and face amount.',
+  asian:'Match averaging dates, weights and past fixings.',
+  lookback:'Match monitoring dates, historical extreme and strike convention.'
+};
+function spreadComparison(price,bid,ask,note){
+  const mid=(bid+ask)/2, delta=price-mid;
+  return table('Model vs market',['Bid','Ask','Midpoint','FoMo','Model − mid','Gap / |mid|','Spread'],
+    [[premium(bid),premium(ask),premium(mid),premium(price),premium(delta),
+      mid?percent(delta/Math.abs(mid)):'—',price<bid?'Below bid':price>ask?'Above ask':'Inside spread']],escapeHtml(note));
+}
+function addQuotePanel(target,product,price,reference='',day=''){
+  if(!Number.isFinite(price))return;
+  const panel=document.createElement('section');
+  panel.className='quote-panel';
+  panel.innerHTML='<h2>Your ticket</h2>'+
+    (reference||'<p>No matched two-sided quote loaded for this ticket.</p>')+
+    '<small>'+escapeHtml(quoteRequirements[product]||'Check all payoff terms and units.')+'</small>'+
+    '<details><summary>Compare a separate broker or website quote</summary>'+
+    '<form><div class="inputs">'+
+    '<label>Source and contract ID<input name="broker" required maxlength="150"></label>'+
+    '<label>Quote date<input name="day" type="date" required></label>'+
+    '<label>Bid ($)<input name="bid" type="number" step="any" required></label>'+
+    '<label>Ask ($)<input name="ask" type="number" step="any" required></label></div>'+
+    '<label><input name="matched" type="checkbox" style="width:auto" required> I checked the terms, valuation time and USD units against this ticket.</label> '+
+    '<button type="submit">Compare quote</button></form><div role="status"></div></details>';
+  target.append(panel);
+  const form=panel.querySelector('form'),out=panel.querySelector('[role=status]');
+  if(day)Object.assign(form.elements.day,{min:day,max:day,value:day});
+  form.oninput=()=>out.replaceChildren();
+  form.onsubmit=e=>{
+    e.preventDefault();
+    const f=form.elements,b=f.bid.valueAsNumber,a=f.ask.valueAsNumber;
+    if(!f.broker.value.trim()||!Number.isFinite(a+b)||a<b||(product!=='variance'&&(b<0||a<=0))){
+      out.textContent='Check the source and bid/ask range.';return;
+    }
+    out.innerHTML=spreadComparison(price,b,a,'User supplied · '+f.broker.value+' · '+f.day.value+' · Terms and timing confirmed by user only.');
+  };
+}

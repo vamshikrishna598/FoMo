@@ -8,7 +8,7 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.staticfiles import StaticFiles
 
 from derivpricing.instruments.equity import (
-    AmericanOption,
+    AsianOption, LookbackOption, AmericanOption,
     Autocallable,
     BarrierOption,
     BasketOption,
@@ -18,20 +18,30 @@ from derivpricing.instruments.equity import (
 )
 
 from .feed import router
+from .market_validation import router as validation_router
 
 PUBLIC = Path(__file__).with_name("public")
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(router)
+app.include_router(validation_router)
 slots = BoundedSemaphore(1)
 PATHS = 20000
-Kind = Literal["european", "american", "digital", "barrier", "basket", "autocallable", "variance"]
+Kind = Literal["asian", "lookback", "european", "american", "digital", "barrier", "basket", "autocallable", "variance"]
 
 
 @app.get("/healthz")
 def healthy():
     if not all(
         (PUBLIC / f).is_file()
-        for f in ("index.html", "cases.json", "surface.json", "demo.js", "plotly.js")
+        for f in (
+            "index.html",
+            "comparisons.js",
+            "cases.json",
+            "surface.json",
+            "demo.js",
+            "plotly.js",
+            "market_validation.js",
+        )
     ):
         raise HTTPException(503, "Demo assets missing")
     return {"ready": True}
@@ -129,6 +139,18 @@ def calculate(kind, s, k, d, r, v, side, b, c, coupon, fixed, q, s2, v2, q2):
                 "Std. error ($)": result.standard_error,
             },
         )
+    if kind == "asian":
+        fixings=tuple(range(d-4,d+1))
+        result=AsianOption(k,d,side,fixing_days=fixings).price_mc(s,r,v,paths=PATHS,q=q,seed=42)
+        return dict(price=result.price, model="Arithmetic average · Monte Carlo",
+                    x=grid,y=list(map(payoff,grid)),stats={"Fixings":5,"Std. error ($)":result.standard_error})
+    if kind == "lookback":
+        trade=LookbackOption(k,d,side)
+        price=trade.price_analytic(s,r,v,q=q)
+        extrema=[s*(1+i*.005*sign) for i in range(81)]
+        extrema.sort()
+        return dict(price=price,model="Continuous fixed strike",x=extrema,
+                    y=list(map(payoff,extrema)),stats={"Initial extreme":s,"Strike":k})
     if kind == "barrier":
         if s <= b:
             raise HTTPException(422, "Set the down barrier below spot for an unbreached option.")
@@ -174,6 +196,35 @@ def calculate(kind, s, k, d, r, v, side, b, c, coupon, fixed, q, s2, v2, q2):
             "Vega (+1 vol pt)": price(s, r, v + 0.01) - pv,
         },
     )
+
+
+@app.get("/api/session/binary")
+def matched_binary():
+    from .binary_quote import lookup
+    try:
+        return lookup()
+    except LookupError:
+        return {"available": False}
+
+
+from pydantic import BaseModel, Field
+
+
+class Strip(BaseModel):
+    forward: float = Field(gt=0,le=100000)
+    rate: float = Field(ge=-.05,le=.25)
+    rows: list[tuple[float,Literal["put","call"],float,float]] = Field(min_length=10,max_length=2000)
+
+
+@app.post("/api/session/strip")
+def strip_result(strip: Strip):
+    from .calibration import remaining_strip
+    from .market_session import variance
+    try:
+        vol=remaining_strip(strip.rows,strip.forward,strip.rate)
+        return next(variance(vol))
+    except (ArithmeticError, ValueError) as error:
+        raise HTTPException(422,str(error)) from error
 
 
 app.mount("/", StaticFiles(directory=PUBLIC, html=True, check_dir=False))

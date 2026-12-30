@@ -1,0 +1,25 @@
+#comparison{--teal:#006558;--ink:#152f48;color:var(--ink);font-variant-numeric:tabular-nums;min-width:0}
+#comparison .check{background:#fff;border:1px solid #d5e1ea;border-top:4px solid #087565;border-radius:13px;padding:clamp(14px,2.5vw,27px);margin-top:20px}
+#comparison .checkhead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+#comparison .eyebrow{color:var(--teal);letter-spacing:.1em;font-size:11px;font-weight:700;text-transform:uppercase}
+#comparison h2{margin:8px 0;font-size:21px}
+#comparison .badge{font-weight:600;font-size:13px;border-radius:7px;background:#edf3fa;color:#345575;padding:8px 12px}
+#comparison .pass{background:#dff6ef;color:#006558}
+#comparison .review{background:#fff2db;color:#884e0b}
+#comparison .figures{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:19px 0}
+#comparison .figures>div{background:#f1f5f9;padding:14px;border-radius:9px}
+#comparison .figures strong{display:block;margin-top:7px;font-size:clamp(18px,2vw,25px)}
+#comparison .check small{color:#50677d;font-size:13px;line-height:1.5;display:block}
+#comparison p,#comparison li{font-size:14px;line-height:1.55}
+#comparison .footlinks{display:flex;flex-wrap:wrap;gap:10px 20px;padding-top:15px;margin-top:14px;border-top:1px solid #deebed}
+#comparison .footlinks a{font-size:14px;color:var(--teal);text-decoration:underline;text-underline-offset:3px}
+#comparison summary{cursor:pointer;font-weight:600;font-size:14px;padding:10px 0}
+#comparison ul{padding-left:18px}
+#comparison textarea{display:block;min-height:105px;width:100%;margin:9px 0}
+#comparison details{border-top:1px solid #dfe6ec;margin:12px 0}
+#comparison .extras{margin-top:16px}
+#comparison #batchPlot{height:360px}
+@media(max-width:660px){#comparison .figures{grid-template-columns:1fr 1fr}#comparison .figures>div{padding:10px}}
+
+#comparison .session-tools{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;align-items:center;border-top:1px solid #deebed;padding-top:14px;margin-top:16px}
+#comparison .session-tools button{font-size:13px;padding:7px 12px}

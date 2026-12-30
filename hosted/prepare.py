@@ -4,6 +4,7 @@ import json
 import shutil
 from pathlib import Path
 
+from .market_session import records
 from plotly.offline import get_plotlyjs
 
 from derivpricing.pnl.demo import run_demo_case
@@ -17,6 +18,12 @@ CASES = (1, 2, 3, 4, 5, 6, 11, 12, 13, 18)
 def build():
     out = HERE / "public"
     out.mkdir(exist_ok=True)
+    for obsolete in ("session.html","instruments.html","market-check.html"):
+        (out/obsolete).unlink(missing_ok=True)
+    rows={row['kind']:row for row in records()}
+    assets="const comparisons="+json.dumps(rows,allow_nan=False)+";\n"
+    (out/'comparisons.js').write_text(assets+(HERE/'comparisons.js').read_text())
+    shutil.copyfile(HERE/'comparisons.css',out/'comparisons.css')
     for name in ("desk.css", "common.js", "pnl.js", "risk.js"):
         shutil.copyfile(STATIC / name, out / name)
     shutil.copytree(STATIC / "fonts", out / "fonts", dirs_exist_ok=True)
@@ -38,12 +45,15 @@ def build():
         "Explain ten synthetic portfolio moves using opening Greeks, "
         "sequential repricing and Shapley attribution.",
     )
+    html = html.replace("Stock and option data come from Yahoo Finance", "Stock and option data come from DoltHub")
     html = html.split('<section class="checks">')[0]
     (out / "index.html").write_text(
         html + (HERE / "demo.html").read_text(encoding="utf8"), encoding="utf8"
     )
     shutil.copyfile(HERE / "demo.js", out / "demo.js")
     shutil.copyfile(HERE / "market-check.html", out / "market-check.html")
+    shutil.copyfile(HERE / "market_validation.js", out / "market_validation.js")
+
 
 
 if __name__ == "__main__":

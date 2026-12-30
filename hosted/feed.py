@@ -2,6 +2,9 @@
 
 import json
 import logging
+import math
+import os
+import re
 from datetime import date, datetime
 from pathlib import Path
 from threading import Lock
@@ -12,11 +15,13 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import JSONResponse
 
 from .eod import SYMBOLS
-from .market import NY, surface_ready
+from .snapshot_math import NY, surface_ready
 
 router = APIRouter()
 lock = Lock()
-url = "https://raw.githubusercontent.com/vamshikrishna598/FoMo/market-data/snapshot.json"
+repository=os.getenv("FOMO_REPOSITORY","vamshikrishna598/FoMo")
+if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",repository):raise ValueError("Invalid repository")
+url = f"https://raw.githubusercontent.com/{repository}/market-data/snapshot.json"
 seed = Path(__file__).with_name("snapshot.json")
 current = None
 next_check = 0
@@ -24,6 +29,8 @@ issue = False
 
 
 def validate(data):
+    if not isinstance(data, dict) or not str(data.get("credit", "")).startswith("post-no-preference/options + stocks · DoltHub"):
+        raise ValueError("Expected a dated DoltHub options and stocks snapshot")
     day = date.fromisoformat(data["date"])
     if day >= datetime.now(NY).date() or set(data["books"]) != set(SYMBOLS):
         raise ValueError("Invalid snapshot date or coverage")
@@ -41,6 +48,25 @@ def validate(data):
             )
         ):
             raise ValueError("Invalid dated book")
+    if 'comparisons' in data:
+        from .daily import KINDS
+        rows=data['comparisons']
+        if set(rows)!=set(KINDS):raise ValueError("Missing products")
+        for key,x in rows.items():
+            if x['kind']!=key or x['date']!=data['date'] or x['basis'] not in ('unavailable','proxy','model','direct','related'):
+                raise ValueError("Mixed session or basis")
+            if not isinstance(x['inputs'],list) or not isinstance(x['sources'],dict):
+                raise ValueError("Missing source")
+            if x['basis']!='unavailable' and not (math.isfinite(x['price']) and x['price']>=0):
+                raise ValueError("Invalid model")
+            if x['basis'] in ('direct','proxy','related'):
+                if not (math.isfinite(x['market']) and x['market']>0):raise ValueError("Bad quote")
+            elif x['market'] is not None:raise ValueError("Unexpected quote")
+            if x['skip']!=(x['basis'] in ('model','related','unavailable')):
+                raise ValueError("Invalid comparison")
+            if 'bid' in x and not (0<x['bid']<=x['ask'] and math.isclose((x['ask']+x['bid'])/2,x['market'])):
+                raise ValueError("Invalid midpoint")
+        json.dumps(rows,allow_nan=False)
     return data
 
 
@@ -54,6 +80,9 @@ def latest():
                 r = requests.get(url, timeout=(3, 8))
                 r.raise_for_status()
                 new = validate(r.json())
+                if current and (new["date"]<current["date"] or
+                        (new['date']==current['date'] and current.get('comparisons') and not new.get('comparisons'))):
+                    raise ValueError("Old or incomplete file")
                 if current is None or new["date"] >= current["date"]:
                     current = new
                 issue = False
@@ -78,7 +107,7 @@ def market(symbol: str, diagnostic: bool = False):
         warnings.append("Refresh unavailable. Showing the last validated snapshot.")
     if (datetime.now(NY).date() - date.fromisoformat(data["date"])).days > 4:
         warnings.append("Stale snapshot. Review the valuation date.")
-    value = dict(book, warnings=warnings)
+    value = dict(book, warnings=warnings, refresh_failed=failed, comparisons=data.get("comparisons",{}))
     if diagnostic:
         value = dict(
             symbol=symbol,
@@ -88,3 +117,11 @@ def market(symbol: str, diagnostic: bool = False):
             refresh_failed=failed,
         )
     return JSONResponse(value, headers={"Cache-Control": "no-store"})
+
+
+@router.get("/api/comparisons")
+def comparisons():
+    data,failed=latest()
+    return JSONResponse({"date":data["date"],"rows":data.get("comparisons",{}),
+        "refresh_failed":failed,"age_days":(datetime.now(NY).date()-date.fromisoformat(data["date"])).days},
+        headers={"Cache-Control":"no-store"})

@@ -2,7 +2,10 @@
 import time
 
 import pandas as pd
-import yfinance as yf
+try:
+    import yfinance as yf
+except ModuleNotFoundError:
+    yf = None  # Optional desktop source, unused by the hosted desk.
 
 from derivpricing.marketdata.quality import clean_option_chain_with_funnel
 
