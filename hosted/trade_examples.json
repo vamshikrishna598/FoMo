@@ -6,11 +6,11 @@
       "url": "https://chartexchange.com/symbol/opra-djx20270115c505/historical/",
       "slot": "call",
       "day": "2026-12-29",
-      "price": 5.049488073753347,
-      "se": 0.006574694557012728,
+      "price": 5.042695780964481,
+      "se": 0.00656561544314723,
       "name": "DJX 505 call · 2027-01-15",
-      "quality": "EOD · trade time unknown · wide DIA quotes · thin volume · 5 nearby expiries",
-      "inputs": "Index 504.5594 · 30/30 component IVs · DIA IV 11.51% · correlation blend 58.0% · yield 1.58% · rate 4.34%",
+      "quality": "EOD · ETF proxy · continuous yield · trade time unknown · wide DIA quotes · thin volume · 5 nearby expiries",
+      "inputs": "Index 504.5594 · 30/30 component IVs · DIA skew IV 11.50% · effective correlation 13.7% · yield 1.58% · rate 4.34%",
       "inputUrl": "https://www.dolthub.com/repositories/post-no-preference/options"
     },
     {
@@ -19,11 +19,11 @@
       "url": "https://chartexchange.com/symbol/opra-djx20270115p500/historical/",
       "slot": "put",
       "day": "2026-12-29",
-      "price": 2.754992919925295,
-      "se": 0.006050408800470042,
+      "price": 2.8937829258288987,
+      "se": 0.006205659165057494,
       "name": "DJX 500 put · 2027-01-15",
-      "quality": "EOD · trade time unknown · wide DIA quotes · 5 nearby expiries",
-      "inputs": "Index 504.5594 · 30/30 component IVs · DIA IV 11.51% · correlation blend 58.0% · yield 1.58% · rate 4.34%",
+      "quality": "EOD · ETF proxy · continuous yield · 15:27 ET trade · wide DIA quotes · 5 nearby expiries",
+      "inputs": "Index 504.5594 · 30/30 component IVs · DIA skew IV 11.87% · effective correlation 14.9% · yield 1.58% · rate 4.34%",
       "inputUrl": "https://www.dolthub.com/repositories/post-no-preference/options"
     }
   ],

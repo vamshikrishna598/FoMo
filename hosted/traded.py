@@ -190,7 +190,7 @@ def collect_notes(get,day,asof,rates):
     return result
 
 
-def option_pairs(day,expiry,spots,books,query):
+def option_pairs(day,expiry,spots,books,query,*,dia_chain=None):
     def group(symbols):
         names=','.join(repr(s) for s in symbols)
         # Bound strike and expiry coverage to the publisher's 999-row limit.
@@ -220,6 +220,8 @@ def option_pairs(day,expiry,spots,books,query):
         if not chain and sym in books and books[sym]["asof"]==str(day):
             chain=[(date.fromisoformat(r['expiry']),r['strike'],r['option_type'],r['bid'],r['ask'])
                    for r in books[sym]['rows'] if abs((date.fromisoformat(r['expiry'])-expiry).days)<=5]
+        if sym=='DIA' and dia_chain is not None:
+            dia_chain.extend(row for row in chain if row[0]==expiry)
         for d in sorted({r[0] for r in chain},key=lambda d:(abs((d-expiry).days),d)):
             sides=[[r for r in chain if r[0]==d and r[2]==side and abs(r[1]/spots[sym]-1)<.13]
                    for side in ('call','put')]
@@ -230,7 +232,68 @@ def option_pairs(day,expiry,spots,books,query):
     return pairs
 
 
-def djx_prices(day,expiry,level,rate,q,spots,returns,pairs,targets):
+def dia_skew(day,expiry,spot,level,rate,q,chain,targets):
+    """Transfer DIA American midpoint IVs at equal forward moneyness.
+
+    Common continuous carry is a proxy. DIA closes 6.5 hours after DJX
+    settlement. Never interpolate across expiry or extrapolate a wing.
+    """
+    by_strike={}
+    for row in chain:
+        d,k,side,b,a=row
+        if d==expiry and 0<b<=a and side in ('call','put'):
+            by_strike.setdefault(k,{})[side]=row
+    grid=sorted(k for k,v in by_strike.items() if len(v)==2)
+    @lru_cache(None)
+    def node(k):
+        quotes=list(by_strike[k].values())
+        wide=any(2*(a-b)/(a+b)>.10 for _,_,_,b,a in quotes)
+        # A wide ITM call can distort the put wing. Weight by inverse
+        # squared IV half-width and require a shared feasible interval.
+        bounds=[]
+        for _,_,side,b,a in quotes:
+            opt=AmericanOption(k,(expiry-day).days,side)
+            def invert(px):
+                def error(v):
+                    return opt.price_binomial(spot,rate,v,250,q=q)-px
+                return .03 if error(.03)>=0 else brentq(error,.03,3)
+            bounds.append((invert(b),invert((a+b)/2),invert(a)))
+        low,mid,high=np.array(bounds).T
+        require(low.max()<high.min(),'Inconsistent DIA call/put spreads')
+        precision=1/np.maximum(high-low,.0001)**2
+        iv=np.clip(np.average(mid,weights=precision),low.max(),high.min())
+        return iv,wide
+    result=[]
+    for strike,_ in targets:
+        x=strike*spot/level*exp((rate-q)*6.5/(24*365))
+        require(grid and grid[0]<=x<=grid[-1],'Unbracketed DIA strike')
+        lo=max(k for k in grid if k<=x)
+        hi=min(k for k in grid if k>=x)
+        require(hi-lo<=.02*spot,'Sparse DIA strikes')
+        left,lwide=node(lo)
+        right,rwide=node(hi)
+        weight=0 if lo==hi else np.log(x/lo)/np.log(hi/lo)
+        result.append((float(left+weight*(right-left)),lwide or rwide))
+    return result
+
+
+def match_correlation(weights,vols,corr,years,iv):
+    """Match terminal relative variance on a PSD path, report effective rho."""
+    cross=np.outer(vols,vols)*years
+    def residual(matrix):
+        return weights@np.expm1(cross*matrix)@weights-np.expm1(iv*iv*years)
+    anchor=np.eye(len(vols)) if residual(corr)>0 else np.ones_like(corr)
+    def matrix(x):
+        return (1-x)*corr+x*anchor
+    require(residual(corr)*residual(anchor)<=0,'Unattainable DIA variance')
+    blend=brentq(lambda x:residual(matrix(x)),0,1)
+    fitted=matrix(blend)
+    a=weights*vols
+    rho=(a@fitted@a-a@a)/(a.sum()**2-a@a)
+    return fitted,float(rho)
+
+
+def djx_prices(day,expiry,level,rate,q,spots,returns,pairs,targets,chain,*,baseline=False):
     s=np.array([spots[n] for n in DOW])
     require(np.isfinite(s).all() and np.all(s>0) and returns.shape==(30,60))
     # Guard against index changes, splits, stale components and malformed histories.
@@ -240,20 +303,33 @@ def djx_prices(day,expiry,level,rate,q,spots,returns,pairs,targets):
     vols=np.array([implied(day,spots[n],pairs[n],rate,q) if n in pairs else np.std(x,ddof=1)*sqrt(252)
                    for n,x in zip(DOW,returns,strict=True)])
     corr=np.corrcoef(returns)
-    a=weights*vols
-    dia=implied(day,spots['DIA'],pairs['DIA'],rate,q)
-    original=a@corr@a
-    target=np.eye(30) if dia**2<original else np.ones((30,30))
-    alpha=(dia**2-original)/(a@target@a-original)
-    require(0<=alpha<1,'Inconsistent implied correlation')
-    matrix=(1-alpha)*corr+alpha*target
     days=(expiry-day).days-6.5/24
-    def estimate(k,side):
+    curve=dia_skew(day,expiry,spots['DIA'],level,rate,q,chain,targets)
+    flat=implied(day,spots['DIA'],pairs['DIA'],rate,q) if baseline else None
+    return simulate_djx(level,rate,q,weights,vols,corr,days,targets,curve,flat)
+
+
+def simulate_djx(level,rate,q,weights,vols,corr,days,targets,curve,flat=None):
+    """Price with frozen inputs. Optional legacy run uses identical random draws."""
+    def estimate(k,side,iv,wide,legacy=False):
+        if legacy:
+            a=weights*vols
+            original=a@corr@a
+            anchor=np.eye(30) if iv**2<original else np.ones((30,30))
+            alpha=(iv**2-original)/(a@anchor@a-original)
+            require(0<=alpha<1,'Inconsistent implied correlation')
+            matrix=(1-alpha)*corr+alpha*anchor
+            rho=(a@matrix@a-a@a)/(a.sum()**2-a@a)
+        else:
+            matrix,rho=match_correlation(weights,vols,corr,days/365,iv)
         opt=BasketOption(k,days,side,(1/30,)*30)
         runs=[opt.price_mc(30*weights*level,rate,vols,matrix,q=q,paths=40000,seed=seed)
               for seed in range(42,74)]
-        return float(np.mean([p.price for p in runs])),float(np.linalg.norm([p.standard_error for p in runs])/len(runs))
-    return [estimate(k,side) for k,side in targets],dia,alpha
+        return float(np.mean([p.price for p in runs])),float(np.linalg.norm([p.standard_error for p in runs])/len(runs)),iv,float(rho),wide
+    prices=[estimate(k,side,*point) for (k,side),point in zip(targets,curve,strict=True)]
+    if flat is not None:
+        return prices,[estimate(k,side,flat,False,True) for k,side in targets]
+    return prices
 
 
 def collect_djx(get,day,books,query):
@@ -283,27 +359,27 @@ def collect_djx(get,day,books,query):
     spots={s:h[day][0] for s,h in series.items()}
     dates=[d.date() for d in cal.sessions_in_range(day-timedelta(days=110),day)[-61:]]
     returns=np.array([np.diff(np.log([series[s][d][1] for d in dates])) for s in DOW])
-    pairs=option_pairs(day,expiry,spots,books,query)
+    chain=[]
+    pairs=option_pairs(day,expiry,spots,books,query,dia_chain=chain)
     rate=float(books['SPY']['rates']['30'])
     page=plain(get(DIA))
     y=re.search(r'Index Dividend Yield.{0,260}?([\d.]+)%',page)
     q=float(y[1])/100
     require(0<=q<.1 and day.strftime('%b %d %Y').replace(' 0',' ') in page.replace(' 0',' '),'Dated yield required')
-    values,vol,blend=djx_prices(day,expiry,level,rate,q,spots,returns,pairs,targets)
+    values=djx_prices(day,expiry,level,rate,q,spots,returns,pairs,targets,chain)
     nearby=sum(pairs[n][0][0]!=expiry for n in DOW if n in pairs)
-    wide=any((a-b)/((a+b)/2)>.1 for _,_,_,b,a in pairs['DIA'])
     result=[]
-    for (strike,side),trade,(price,se) in zip(targets,marks,values,strict=True):
+    for (strike,side),trade,(price,se,vol,rho,wide) in zip(targets,marks,values,strict=True):
         if not trade:
             continue
-        flags=['EOD · trade time unknown']
+        flags=['EOD · trade time unknown · ETF proxy · continuous yield']
         if wide: flags.append('wide DIA quotes')
         if trade['volume']<10: flags.append('thin volume')
         if nearby: flags.append(f'{nearby} nearby expiries')
         if len(pairs)<31: flags.append(f'{31-len(pairs)} realized vols')
         result.append(dict(**trade,slot=side,day=str(day),price=price,se=se,
             name=f'DJX {strike} {side} · {expiry}',quality=' · '.join(flags),
-            inputs=f'Index {level:.4f} · {len(pairs)-1}/30 component IVs · DIA IV {vol:.2%} · correlation blend {blend:.1%} · yield {q:.2%} · rate {rate:.2%}',
+            inputs=f'Index {level:.4f} · {len(pairs)-1}/30 component IVs · DIA skew IV {vol:.2%} · effective correlation {rho:.1%} · yield {q:.2%} · rate {rate:.2%}',
             inputUrl=OPTIONS))
     return result
 
@@ -341,7 +417,7 @@ def update(snapshot,prior):
         saved=prev.get('rows',archive[key])
         fresh=[]
         try:
-            if key!='basket' or sum(r['day']==session and 'realized vols' not in r['quality'] for r in saved)<2 or not prev:
+            if key!='basket' or sum(r['day']==session and 'DIA skew IV' in r['inputs'] and 'realized vols' not in r['quality'] for r in saved)<2 or not prev:
                 proc=subprocess.run([sys.executable,'-m','hosted.traded',key,session],
                     input=json.dumps(snapshot),text=True,capture_output=True,
                     timeout=150 if key=='autocallable' else 460)

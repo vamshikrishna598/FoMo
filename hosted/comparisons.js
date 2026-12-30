@@ -153,7 +153,7 @@ function tradedPanel(target,key,study,failed){
   if(!rows.length)add(section,'p','No verified trades available.');
   add(section,'p',isNote?
     'Last sales compared with an earlier Milan stock trade. Both certificates use the same March 2027 first call and 95% trigger. US share volatility is a proxy. No issuer spread, FX adjustment or dividends.':
-    'Listed DJX trades test a 30-stock price-weighted basket. The model adjusts 60-session correlations using DIA options. End-of-day inputs may differ from the trade time. These are not quotes for a custom two-stock basket.');
+    'Listed DJX trades test a 30-stock price-weighted basket. Each strike uses DIA volatility at matching forward moneyness. Effective correlation is inferred from the ETF and component options. Wide spreads limit precision. End-of-day inputs may differ from the trade time. These are not quotes for a custom two-stock basket.');
   add(section,'small','Gap is relative to the last trade. No synchronized target bid and ask were verified. Historical rows are excluded from current coverage.');
   const details=add(section,'details','');
   add(details,'summary','Independent inputs and simulation error');
