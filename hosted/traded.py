@@ -232,10 +232,10 @@ def option_pairs(day,expiry,spots,books,query,*,dia_chain=None):
     return pairs
 
 
-def dia_skew(day,expiry,spot,level,rate,q,chain,targets):
+def dia_skew(day,expiry,spot,level,rate,q,chain,targets,*,cash=None,ratio=None,extra_days=0):
     """Transfer DIA American midpoint IVs at equal forward moneyness.
 
-    Common continuous carry is a proxy. DIA closes 6.5 hours after DJX
+    The optional ratio is ETF forward divided by index forward. DIA closes 6.5 hours after DJX
     settlement. Never interpolate across expiry or extrapolate a wing.
     """
     by_strike={}
@@ -255,6 +255,9 @@ def dia_skew(day,expiry,spot,level,rate,q,chain,targets):
             opt=AmericanOption(k,(expiry-day).days,side)
             def invert(px):
                 def error(v):
+                    if cash is not None:
+                        from .djx_cash import american
+                        return american(spot,k,side,rate,v,(expiry-day).days+extra_days,cash)-px
                     return opt.price_binomial(spot,rate,v,250,q=q)-px
                 return .03 if error(.03)>=0 else brentq(error,.03,3)
             bounds.append((invert(b),invert((a+b)/2),invert(a)))
@@ -265,7 +268,7 @@ def dia_skew(day,expiry,spot,level,rate,q,chain,targets):
         return iv,wide
     result=[]
     for strike,_ in targets:
-        x=strike*spot/level*exp((rate-q)*6.5/(24*365))
+        x=strike*(ratio if ratio is not None else spot/level*exp((rate-q)*6.5/(24*365)))
         require(grid and grid[0]<=x<=grid[-1],'Unbracketed DIA strike')
         lo=max(k for k in grid if k<=x)
         hi=min(k for k in grid if k>=x)
