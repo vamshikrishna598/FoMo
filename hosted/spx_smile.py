@@ -4,11 +4,11 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from .range_density import StickyDensity
-from datetime import date
-from math import exp, log, pi, sqrt, isfinite
 import csv
 import logging
 import re
+from datetime import date
+from math import exp, isfinite, log, pi, sqrt
 
 import numpy as np
 from scipy.optimize import brentq
@@ -94,7 +94,8 @@ def fit(center,marks,days,rate=.0434,*,extra=()):
     f=center+(marks[0]-marks[1])/discount
     if abs(f-center)>=25:
         raise ValueError('Unreliable near-ATM parity')
-    x=[]; w=[]
+    x = []
+    w = []
     points=list(zip(WINGS,marks))
     for offset,price in extra:
         if abs(offset) not in (100,125,150) or not isfinite(price) or price<=0:
@@ -108,7 +109,13 @@ def fit(center,marks,days,rate=.0434,*,extra=()):
         w.append(brentq(lambda z:black(f,k,z,side)-price/discount,1e-7,.5))
     # Fit in log-forward moneyness, centered and scaled internally by Polynomial.fit.
     coef=np.polynomial.Polynomial.fit(x,w,2).convert().coef
-    smile=Smile(f,discount,tuple(map(float,coef)),min(center+o for (_,o),_ in points),max(center+o for (_,o),_ in points))
+    smile = Smile(
+        f,
+        discount,
+        tuple(map(float, coef)),
+        min(center + o for (_, o), _ in points),
+        max(center + o for (_, o), _ in points),
+    )
     tails=np.array([smile.tail(k) for k in np.linspace(smile.lo,smile.hi,601)])
     if not np.all((tails>=0)&(tails<=1)) or (np.diff(tails)>1e-10).any():
         raise ValueError('Smile fails probability or convexity checks')
@@ -150,7 +157,7 @@ def attach(reports,day,previous,center,marks,spot,vix1d,hour,prior_vix,*,get=Non
                 break
     # Keep this separate from the original smile. A rejected fit cannot
     # remove the existing price or replace it with an unlabelled fallback.
-    from .range_density import StickyDensity,calibrate
+    from .range_density import StickyDensity, calibrate
     try:
         prior=fit(center,marks,(expiry-previous).days,extra=used)
         mix=calibrate(prior,center,marks,used)

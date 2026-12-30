@@ -1,15 +1,24 @@
 import json
 from math import log
-import pytest
-from hosted.market_session import records, listed, asian, variance, SPX_PEERS, SPY_PEERS
-from hosted.calibration import spx, spy, remaining_strip
 from pathlib import Path
+
+import pytest
+
+from hosted.calibration import remaining_strip, spx, spy
+from hosted.market_session import SPX_PEERS, SPY_PEERS, asian, listed, records, variance
+
 ROOT=Path(__file__).resolve().parents[1]/'hosted'
 
 
 def test_market_session():
     rows=records()
-    stored=json.loads((ROOT/'public/comparisons.js').read_text().splitlines()[0].removeprefix('const comparisons=').removesuffix(';'))
+    stored = json.loads(
+        (ROOT / "public/comparisons.js")
+        .read_text()
+        .splitlines()[0]
+        .removeprefix("const comparisons=")
+        .removesuffix(";")
+    )
     assert len(stored)==len(rows)==9
     assert 'convertible' not in stored
     for row in rows:
@@ -54,13 +63,16 @@ def test_strip():
     vol=remaining_strip(rows,f,.04)
     assert vol==pytest.approx(16,abs=.06)
     assert next(variance(vol))['price']>next(variance())['price']
-    with pytest.raises(ValueError): remaining_strip(rows[:5],f,.04)
-    with pytest.raises(ValueError): remaining_strip(rows+rows[:1],f,.04)
-    with pytest.raises(ValueError): remaining_strip(rows+[(f+5,'put',1,2)],f,.04)
+    with pytest.raises(ValueError):
+        remaining_strip(rows[:5], f, 0.04)
+    with pytest.raises(ValueError):
+        remaining_strip(rows + rows[:1], f, 0.04)
+    with pytest.raises(ValueError):
+        remaining_strip(rows + [(f + 5, "put", 1, 2)], f, 0.04)
 
 
 def test_minute():
-    from hosted.binary_quote import matched, END
+    from hosted.binary_quote import END, matched
     row=dict(end_period_ts=END,yes_bid={'close_dollars':'0.6000'},yes_ask={'close_dollars':'0.6200'})
     assert matched(dict(candlesticks=[row]))['ask']==.62
     assert not matched(dict(candlesticks=[row],ticker='other'))
@@ -69,10 +81,11 @@ def test_minute():
 
 
 def test_hosted_routes_without_refresh(monkeypatch):
-    from fastapi.testclient import TestClient
-    from hosted.app import app
-    from hosted import feed
     import requests
+    from fastapi.testclient import TestClient
+
+    from hosted import feed
+    from hosted.app import app
     def offline(*args, **kwargs):
         raise requests.ConnectionError()
     monkeypatch.setattr(requests,'get',offline)
@@ -87,7 +100,17 @@ def test_hosted_routes_without_refresh(monkeypatch):
         assert c.get('/price?kind=european').status_code==200
         assert c.get('/price?kind=american').status_code==200
         assert c.get('/api/session/binary').json()=={'available':False}
-        for kind in ('asian','lookback','american','european','digital','autocallable','variance','basket','barrier'):
+        for kind in (
+            "asian",
+            "lookback",
+            "american",
+            "european",
+            "digital",
+            "autocallable",
+            "variance",
+            "basket",
+            "barrier",
+        ):
             assert c.get('/price?kind='+kind).status_code==200
         for url in ['/','/comparisons.js','/comparisons.css']:
             assert c.get(url).status_code==200

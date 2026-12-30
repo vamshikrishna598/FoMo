@@ -1,13 +1,13 @@
 """Compare NIFTY last prints with last-print peers and range trades with prior books."""
-from datetime import date, datetime, time
-from math import isfinite
 import json
 import logging
+from datetime import date, datetime, time
+from math import isfinite
 from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
-from .pairs import record, replicated_range, index_pair
 from .daily import card
+from .pairs import index_pair, record, replicated_range
 
 NY = ZoneInfo('America/New_York')
 KAL = 'https://external-api-read.kalshi.com/trade-api/v2'
@@ -176,7 +176,9 @@ def range_rows(reports):
         row.update({k:r[k] for k in ('total','matched','inside','low','high','legs')})
         row['measure']='VWAP'
         if 'bid' in r:
-            row.update(bid=r['bid'],ask=r['ask'],timing='Weighted minutes',bookSource=r['bookSource'])
+            row.update(
+                bid=r["bid"], ask=r["ask"], timing="Weighted minutes", bookSource=r["bookSource"]
+            )
         else:
             row['timing']='Partial book'
         if 'smile' in r:
@@ -191,8 +193,8 @@ RANGE_NOTE=('USD per $1 range. Each trade from 09:30 to 10:00 ET uses two indepe
 
 
 def daily_ranges(day,get):
-    from .spx_smile import enrich
     from .spx_minutes import price_fills
+    from .spx_smile import enrich
     reports=opening_ranges(day,get,7400,partial=True,collect=True)
     curve=enrich(reports,day,get)
     price_fills(day,reports,curve,get)
@@ -219,20 +221,36 @@ def daily_ranges(day,get):
 
 
 def opening_card(day,rows):
-    from .spx_smile import OPEN_URL,VOL_URL
+    from .spx_smile import OPEN_URL, VOL_URL
     first=next((r for r in rows if r['matched'] and 'smile' in r),
                next((r for r in rows if r['matched']),None))
-    from .spx_minutes import SOURCE,FIVE_MINUTE
-    sources={'SPX five-minute history':FIVE_MINUTE,'Sina SPX minutes':SOURCE,'SPX history':OPEN_URL,'VIX1D open':VOL_URL}
+    from .spx_minutes import FIVE_MINUTE, SOURCE
+
+    sources = {
+        "SPX five-minute history": FIVE_MINUTE,
+        "Sina SPX minutes": SOURCE,
+        "SPX history": OPEN_URL,
+        "VIX1D open": VOL_URL,
+    }
     inputs=['Fixed $25 ranges · same-day close · 09:30–10:00 ET trades',
             'Prior SPXW smile · re-centred at the opening forward',
             'Assumed rate 4.34% · yield 1.50%']
     forecast=next((r for r in rows if 'smile' in r),None)
     if forecast:
-        inputs.append(f"{forecast['smileCount']} SPXW marks on {forecast['smileDate']} · SPX {forecast['openingSpot']:.2f} · VIX1D {forecast['priorVix']:.2f}% close to {forecast['openingVix']:.2f}% open")
+        inputs.append(
+            (
+                f"{forecast['smileCount']} SPXW marks on {forecast['smileDate']} "
+                f"· SPX {forecast['openingSpot']:.2f} · VIX1D "
+                f"{forecast['priorVix']:.2f}% close to "
+                f"{forecast['openingVix']:.2f}% open"
+            )
+        )
         sources['SPXW near-ATM call']=forecast['smileSource']
-    note=('The prior SPXW smile moves with the VIX1D open divided by its prior close. '
-          'Trade-time prices update SPX and time remaining for each fill. The annualized smile stays fixed.')
+    note = (
+        "The prior SPXW smile moves with the VIX1D open divided by its prior close. "
+        "Trade-time prices update SPX and time remaining for each fill. "
+        "The annualized smile stays fixed."
+    )
     fields=dict(opening=True,checks=rows,checkNote=RANGE_NOTE)
     if first is None:
         return dict(kind='digital',date=day,name='No matched Kalshi trades',code='SPX ranges',
@@ -258,13 +276,27 @@ def retain_opening(old,new):
         def coverage(r):
             return r['matched'],r['observed'],r['total'] is not None
         def preference(r):
-            return (*coverage(r),r.get('fillReplay',{}).get('count',0),'dynamics' in r.get('fillReplay',{}))
+            return (
+                *coverage(r),
+                r.get("fillReplay", {}).get("count", 0),
+                "dynamics" in r.get("fillReplay", {}),
+            )
+
         row=dict(max((now,prior),key=preference))
         if row.get('openReplication') is None:
-            row['openReplication']=prior.get('openReplication') if now.get('openReplication') is None else now['openReplication']
+            row["openReplication"] = (
+                prior.get("openReplication")
+                if now.get("openReplication") is None
+                else now["openReplication"]
+            )
         # A trade-time valuation must travel with its original set of fills and surface.
-        forecast=row if row.get('fillReplay',{}).get('count') else (now if 'smile' in now else prior)
-        if all(k in forecast for k in SMILE_FIELDS) and now.get('smileIssue')!='Outside fitted strikes':
+        forecast = (
+            row if row.get("fillReplay", {}).get("count") else (now if "smile" in now else prior)
+        )
+        if (
+            all(k in forecast for k in SMILE_FIELDS)
+            and now.get("smileIssue") != "Outside fitted strikes"
+        ):
             row.update({k:forecast[k] for k in SMILE_FIELDS})
             row.pop('smileIssue',None)
         else:

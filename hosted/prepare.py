@@ -4,11 +4,12 @@ import json
 import shutil
 from pathlib import Path
 
-from .market_session import records
 from plotly.offline import get_plotlyjs
 
 from derivpricing.pnl.demo import run_demo_case
 from examples.surface_check import fit_surface
+
+from .market_session import records
 
 HERE = Path(__file__).resolve().parent
 STATIC = HERE.parent / "src/fomo_ui/static"
@@ -46,7 +47,9 @@ def build():
         "Explain ten synthetic portfolio moves using opening Greeks, "
         "sequential repricing and Shapley attribution.",
     )
-    html = html.replace("Stock and option data come from Yahoo Finance", "Stock and option data come from DoltHub")
+    html = html.replace(
+        "Stock and option data come from Yahoo Finance", "Stock and option data come from DoltHub"
+    )
     html = html.split('<section class="checks">')[0]
     (out / "index.html").write_text(
         html + (HERE / "demo.html").read_text(encoding="utf8"), encoding="utf8"

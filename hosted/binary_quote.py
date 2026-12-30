@@ -1,6 +1,7 @@
 """Optional lookup of one completed minute. No external calls at startup."""
 from functools import lru_cache
 from math import isfinite
+
 import requests
 
 TICKER='KXINX-26DEC29H1600-B7387'

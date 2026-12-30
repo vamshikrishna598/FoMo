@@ -1,9 +1,10 @@
-from datetime import datetime,timezone
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
-from hosted.matched import print_checks, score_trades, minute_books, range_rows
+
+from hosted.matched import minute_books, print_checks, range_rows, score_trades
 
 
 def test_same_field_and_holdout():
@@ -21,8 +22,13 @@ def test_same_field_and_holdout():
 
 
 def fill(i,t,p,n):
-    return dict(trade_id=str(i),ticker='range',created_time=datetime.fromtimestamp(t,timezone.utc).isoformat(),
-                yes_price_dollars=p,count_fp=n)
+    return dict(
+        trade_id=str(i),
+        ticker="range",
+        created_time=datetime.fromtimestamp(t, timezone.utc).isoformat(),
+        yes_price_dollars=p,
+        count_fp=n,
+    )
 
 
 def test_time_alignment_and_price_independence():

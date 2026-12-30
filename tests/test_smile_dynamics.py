@@ -1,10 +1,12 @@
-from datetime import datetime,timedelta
 import json
-from math import exp,log,sqrt
+from datetime import datetime, timedelta
+from math import exp, log
 from pathlib import Path
+
 import pytest
-from hosted.spx_smile import Smile,black
-from hosted.smile_dynamics import mapped,price,profile,remaining,scenarios
+
+from hosted.smile_dynamics import mapped, price, profile, remaining, scenarios
+from hosted.spx_smile import Smile, black
 
 S=Smile(7400,.999,(.005,-.09,6.),7300,7500)
 

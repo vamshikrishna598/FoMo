@@ -1,11 +1,12 @@
 """Same-expiry, forward-preserving two-lognormal calibration to SPXW premiums."""
 from dataclasses import dataclass
-from math import exp, log, pi, sqrt, isfinite
+from math import exp, isfinite, log, pi, sqrt
+
 from scipy.optimize import brentq, least_squares
 from scipy.special import ndtr
 
-from .spx_smile import WINGS, black
 from .smile_dynamics import remaining
+from .spx_smile import WINGS, black
 
 
 def phi(x):

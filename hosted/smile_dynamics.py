@@ -1,8 +1,8 @@
 """SPX sensitivity experiment. Neither the clocks nor the smiles use range quotes."""
+import json
 from datetime import date, datetime
 from math import exp, isfinite, log, pi, sqrt
 
-import json
 import numpy as np
 from scipy.optimize import brentq
 from scipy.special import ndtr

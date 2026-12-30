@@ -1,15 +1,23 @@
 """Two contract checks. Quotes are attached only after pricing."""
-from datetime import date
 import logging
-from math import exp, log, sqrt, isfinite
 import re
+from datetime import date
+from math import exp, isfinite, log, sqrt
+
 from scipy.integrate import quad
 from scipy.optimize import brentq
 from scipy.special import ndtr
-from derivpricing.instruments.equity import (AsianOption, BarrierOption, AmericanOption,
-    EuropeanOption, DigitalOption)
-from .daily import card
+
+from derivpricing.instruments.equity import (
+    AmericanOption,
+    AsianOption,
+    BarrierOption,
+    DigitalOption,
+    EuropeanOption,
+)
+
 from .calibration import smile
+from .daily import card
 
 
 def record(name, price, trade=None, quality="Trade", url=""):
@@ -89,7 +97,12 @@ def tencent(asof, spot, same_mid, near_mid):
         end,fix,lag = ('07-05','06-25 06-28 06-29 06-30 07-02',3) if short else (
             '07-30','07-23 07-26 07-27 07-28 07-29',5)
         trade = AsianOption(k,offset(end),'call',fixing_days=tuple(map(offset,fix.split())))
-        return trade.price_mc(spot,.0384857,vol,paths=100000,seed=42,q=.01614).price*exp(-.0384857*lag/365)/ratio
+        return (
+            trade.price_mc(spot, 0.0384857, vol, paths=100000, seed=42, q=0.01614).price
+            * exp(-0.0384857 * lag / 365)
+            / ratio
+        )
+
     a = brentq(lambda v:pv(308,v)-same_mid,.03,1.5)
     b = brentq(lambda v:pv(460,v,short=True)-near_mid,.03,1.5)
     return pv(465,a),pv(418,(a+b)/2,100),a,b
@@ -119,7 +132,11 @@ def hongkong_pairs(day, raw, quote, url):
     asof = date.fromisoformat(day)
     body = raw.decode('latin1')
     def midpoint(code, name):
-        row = re.search(r'^ *'+code+' +'+re.escape(name)+r' +HKD +\S+ +(\S+)[^\n]*\n +\S+ +(\S+)',body,re.M)
+        row = re.search(
+            r"^ *" + code + " +" + re.escape(name) + r" +HKD +\S+ +(\S+)[^\n]*\n +\S+ +(\S+)",
+            body,
+            re.M,
+        )
         if not row:
             raise ValueError("Absent peer")
         ask,bid = map(float,row.groups())
@@ -133,7 +150,10 @@ def hongkong_pairs(day, raw, quote, url):
             x,y,a,b = tencent(asof,spot,midpoint('20160','CITENCT@EC2707C'),
                               midpoint('13249','BITENCT@EC2707B'))
             checks = []
-            for code,name,k,p in [('13020','CITENCT@EC2707B',465,x),('20540','HUTENCT@EC2707A',418,y)]:
+            for code, name, k, p in [
+                ("13020", "CITENCT@EC2707B", 465, x),
+                ("20540", "HUTENCT@EC2707A", 418, y),
+            ]:
                 try:
                     quote(code,name)
                     row = record(f'HK {code} · {k} call',p,hk_last(body,code,name),url=url)
@@ -142,14 +162,31 @@ def hongkong_pairs(day, raw, quote, url):
                     continue
             if checks:
                 row = checks[0]
-                out['asian'] = card(day,'asian','Tencent · average call',row['name'],row['price'],
-                    [f'Tencent {spot:.2f} · July 30, 2027 · five business-day closes',
-                     f'20160 IV {a:.2%} · 13249 IV {b:.2%} · 100,000 paths',
-                     'Assumed rate 3.84857% and yield 1.614% · three settlement business days'],
-                    '13020 uses same-issuer 20160. 20540 averages the two peer IVs. Strike mismatch remains. Last sales and closing inputs can differ in time.',
-                    'HKD per warrant',{'HKEX sales':url},row['market'],'Last sale','direct',checks=checks)
-        except (ValueError,ArithmeticError) as e:
-            logging.warning('Warrant peers unavailable: %s',e)
+                out["asian"] = card(
+                    day,
+                    "asian",
+                    "Tencent · average call",
+                    row["name"],
+                    row["price"],
+                    [
+                        f"Tencent {spot:.2f} · July 30, 2027 · five business-day closes",
+                        f"20160 IV {a:.2%} · 13249 IV {b:.2%} · 100,000 paths",
+                        "Assumed rate 3.84857% and yield 1.614% · three settlement business days",
+                    ],
+                    (
+                        "13020 uses same-issuer 20160. 20540 averages the two "
+                        "peer IVs. Strike mismatch remains. Last sales and "
+                        "closing inputs can differ in time."
+                    ),
+                    "HKD per warrant",
+                    {"HKEX sales": url},
+                    row["market"],
+                    "Last sale",
+                    "direct",
+                    checks=checks,
+                )
+        except (ValueError, ArithmeticError) as e:
+            logging.warning("Warrant peers unavailable: %s", e)
     return out
 
 
@@ -188,7 +225,11 @@ def sg_checks(day, body, quote, url):
         return []
     def mid(code,name):
         quote(code,name)
-        match = re.search(r'^ *'+code+' +'+re.escape(name)+r' +HKD +\S+ +(\S+)[^\n]*\n +\S+ +(\S+)',body,re.M)
+        match = re.search(
+            r"^ *" + code + " +" + re.escape(name) + r" +HKD +\S+ +(\S+)[^\n]*\n +\S+ +(\S+)",
+            body,
+            re.M,
+        )
         if not match:
             raise ValueError('Missing certificate')
         ask,bid = map(float,match.groups())
@@ -215,7 +256,7 @@ def replicated_range(lower, upper):
 
 def spy_checks(book, get):
     from .daily import select
-    from .market_validation import valid_quote,mid
+    from .market_validation import mid, valid_quote
     target,_,_ = select(book,'put')
     k = target['strike']
     neighbors = [r for r in book['rows'] if r['expiry']==target['expiry'] and valid_quote(r)]
@@ -234,7 +275,13 @@ def spy_checks(book, get):
             occ = f'SPY{expiry[2:]}{side[0].upper()}{round(k*1000):08d}'
             if occ not in body:
                 continue
-            match = re.search(r'class="cx-pb-time">'+re.escape(stamp)+r'</span>.{0,220}?title="Last Price">([\d.]+)<',body,re.S)
+            match = re.search(
+                r'class="cx-pb-time">'
+                + re.escape(stamp)
+                + r'</span>.{0,220}?title="Last Price">([\d.]+)<',
+                body,
+                re.S,
+            )
             if match:
                 row = record(f'SPY {k:g} {side} · {target["expiry"]}',price,float(match[1]),url=url)
                 mark = target if side==target['option_type'] else target.get('opposite')

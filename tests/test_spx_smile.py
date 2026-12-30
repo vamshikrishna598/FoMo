@@ -1,12 +1,13 @@
 import json
 from datetime import date
 from pathlib import Path
+
 import pytest
-from hosted.spx_smile import (archived, black, fit, opening_smile, prior_mark, WINGS, Smile)
+
+from hosted.spx_smile import WINGS, Smile, archived, black, fit, opening_smile, prior_mark
 
 
 def test_digital_derivative_includes_skew():
-    from math import log
     f=7400
     s=Smile(f,.999,(.005,-.12,2),7325,7475)
     def call(k):
@@ -37,7 +38,11 @@ def test_flat_chain_and_open():
 
 def test_reference_recovery():
     def read(price,delta,day):
-        html=f'SPXW261229C07420000<span class="cx-pb-time">Dec {day}, 2026</span><span title="Last Price">{price}</span><span title="Change Amount">({delta})</span>'
+        html = (
+            f'SPXW261229C07420000<span class="cx-pb-time">Dec {day}, '
+            f'2026</span><span title="Last Price">{price}</span><span '
+            f'title="Change Amount">({delta})</span>'
+        )
         return prior_mark(html.encode(),date(2026,12,29),date(2026,12,28),'c',7420)
     assert read(.05,-18.41,29)==read(18.46,0,28)==read(1,-17.46,29)==18.46
     with pytest.raises(ValueError):

@@ -5,8 +5,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 from scipy.integrate import quad
-from hosted.range_density import calibrate, point, StickyDensity
-from hosted.spx_smile import fit, black, WINGS
+
+from hosted.range_density import StickyDensity, calibrate, point
+from hosted.spx_smile import WINGS, black, fit
 
 ROOT = Path(__file__).resolve().parents[1] / 'hosted'
 
@@ -41,4 +42,6 @@ def test_density_and_holdout():
             baseline = black(f, k, prior.deviation(k), side)
             errors.append([v*prior.discount-price for v in (baseline, mix.premium(k, side))])
     assert len(errors) == 30
-    assert np.sqrt(np.mean(np.square(errors), axis=0)) == pytest.approx([.15580035, .10093076], abs=1e-5)
+    assert np.sqrt(np.mean(np.square(errors), axis=0)) == pytest.approx(
+        [0.15580035, 0.10093076], abs=1e-5
+    )

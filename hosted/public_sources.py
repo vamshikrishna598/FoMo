@@ -3,17 +3,19 @@ import csv
 import io
 import logging
 import re
-from datetime import date, timedelta
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from math import exp
+from datetime import date
 from zipfile import ZipFile
+
 import requests
 from scipy.optimize import brentq
+
 from derivpricing.instruments.equity import AsianOption, BarrierOption, EuropeanOption
+
 from .calibration import smile
-from .matched import print_checks, daily_ranges
-from .pairs import hongkong_pairs, sg_checks, spy_checks
 from .daily import card, strip
+from .matched import daily_ranges, print_checks
+from .pairs import hongkong_pairs, sg_checks, spy_checks
 
 NSE='https://archives.nseindia.com/content/fo/BhavCopy_NSE_FO_0_0_0_{}_F_0000.csv.zip'
 HK='https://www.hkex.com.hk/eng/stat/smstat/dayquot/d{}e.htm'
@@ -31,60 +33,101 @@ def nifty(day,get,*,strike=None,expiry=None):
     url=NSE.format(asof.strftime('%Y%m%d'))
     with ZipFile(io.BytesIO(get(url))) as z:
         files=[f for f in z.infolist() if f.filename.lower().endswith('.csv')]
-        if len(files)!=1 or files[0].file_size>100_000_000:raise ValueError('Unexpected archive')
+        if len(files) != 1 or files[0].file_size > 100_000_000:
+            raise ValueError("Unexpected archive")
         raw=z.read(files[0]).decode('utf-8-sig')
     chains={}
     for row in csv.DictReader(io.StringIO(raw)):
-        if row['TckrSymb']!='NIFTY' or row['FinInstrmTp']!='IDO':continue
-        if row['TradDt']!=day or row['BizDt']!=day:raise ValueError('Wrong trade date')
+        if row["TckrSymb"] != "NIFTY" or row["FinInstrmTp"] != "IDO":
+            continue
+        if row["TradDt"] != day or row["BizDt"] != day:
+            raise ValueError("Wrong trade date")
         d=(date.fromisoformat(row['FininstrmActlXpryDt'])-asof).days
-        if expiry and row['FininstrmActlXpryDt']!=expiry:continue
-        if not 10<=d<=55 or int(row['TtlTradgVol'])<=0 or float(row['ClsPric'])<=0:continue
+        if expiry and row["FininstrmActlXpryDt"] != expiry:
+            continue
+        if not 10 <= d <= 55 or int(row["TtlTradgVol"]) <= 0 or float(row["ClsPric"]) <= 0:
+            continue
         k=float(row['StrkPric'])
         chains.setdefault(d,{}).setdefault(k,{})[row['OptnTp']]=row
     for d in sorted(chains,key=lambda x:abs(x-30)):
         pairs={k:(float(x['CE']['ClsPric']),float(x['PE']['ClsPric'])) for k,x in chains[d].items()
                if 'CE' in x and 'PE' in x}
-        if len(pairs)<5:continue
+        if len(pairs) < 5:
+            continue
         spot=float(chains[d][min(pairs)]['CE']['UndrlygPric'])
-        if spot<=0:continue
+        if spot <= 0:
+            continue
         k=strike if strike is not None else min(sorted(pairs),key=lambda x:abs(x-spot))
-        if k not in pairs:continue
+        if k not in pairs:
+            continue
         rate=.06
         f,v,legs=smile(k,d,rate,[(s,*marks) for s,marks in pairs.items() if s!=k])
-        if max(abs(s/k-1) for s in legs)>.03:continue
+        if max(abs(s / k - 1) for s in legs) > 0.03:
+            continue
         inputs=[f'NIFTY 50 · spot {spot:.2f} · {d} days · assumed INR rate 6%',
                 f'Peer parity forward {f:.2f} · interpolated IV {v:.3%}']
-        inputs.extend(f'{s:g} call / put closes {pairs[s][0]:.2f} / {pairs[s][1]:.2f}' for s in legs)
+        inputs.extend(
+            f"{s:g} call / put closes {pairs[s][0]:.2f} / {pairs[s][1]:.2f}" for s in legs
+        )
         opt=EuropeanOption(k,d,'call')
         p=opt.price_bsm(f,rate,v,q=rate)
         target=chains[d][k]['CE']
-        return {'european':card(day,'european',f'NIFTY 50 · {k:g} call',target['FinInstrmNm'],p,inputs,
-            'European index option. Both target sides are withheld. Forward and log-strike volatility use the two nearest eligible strikes at the same expiry.',
-            'Index points',{'NSE daily file':url},pairs[k][0],'Exchange close','direct',
-            checks=print_checks(k,d,rate,chains[d],url),
-            checkNote='NIFTY index points. For trade checks both peer sides use last prices, excluding the entire target strike. NSE does not give synchronized trade times. The close check above uses official closes.')}
+        return {
+            "european": card(
+                day,
+                "european",
+                f"NIFTY 50 · {k:g} call",
+                target["FinInstrmNm"],
+                p,
+                inputs,
+                (
+                    "European index option. Both target sides are withheld. "
+                    "Forward and log-strike volatility use the two nearest "
+                    "eligible strikes at the same expiry."
+                ),
+                "Index points",
+                {"NSE daily file": url},
+                pairs[k][0],
+                "Exchange close",
+                "direct",
+                checks=print_checks(k, d, rate, chains[d], url),
+                checkNote=(
+                    "NIFTY index points. For trade checks both peer sides use "
+                    "last prices, excluding the entire target strike. NSE "
+                    "does not give synchronized trade times. The close check "
+                    "above uses official closes."
+                ),
+            )
+        }
     raise ValueError('No liquid NIFTY expiry')
 
 
 def hk_quotes(raw,day):
     body=raw.decode('latin1')
     stamp=date.fromisoformat(day).strftime('%d %b %Y').upper()
-    if not re.search(r'DATE:\s*'+stamp,body[:2500]):raise ValueError('Wrong HK session')
+    if not re.search(r"DATE:\s*" + stamp, body[:2500]):
+        raise ValueError("Wrong HK session")
     section=body.split('PRV.CLO./',1)[1].split('SALES RECORDS',1)[0]
     def quote(code,name):
-        match=re.search(r'^[ *]*'+code+r' +'+re.escape(name)+r' +HKD +([^\r\n]+)\r?\n +([^\r\n]+)',section,re.M)
-        if not match:raise ValueError('Missing HK contract')
+        match = re.search(
+            r"^[ *]*" + code + r" +" + re.escape(name) + r" +HKD +([^\r\n]+)\r?\n +([^\r\n]+)",
+            section,
+            re.M,
+        )
+        if not match:
+            raise ValueError("Missing HK contract")
         top,bottom=[line.split() for line in match.groups()]
         close=float(bottom[0])
-        if close<=0 or int(top[3].replace(',',''))<=0:raise ValueError('Inactive HK contract')
+        if close <= 0 or int(top[3].replace(",", "")) <= 0:
+            raise ValueError("Inactive HK contract")
         return close
     return quote
 
 
 def hongkong(day,get):
     asof=date.fromisoformat(day)
-    if not date(2026,12,28)<=asof<date(2027,8,27):return {}
+    if not date(2026, 12, 28) <= asof < date(2027, 8, 27):
+        return {}
     url=HK.format(asof.strftime('%y%m%d'))
     raw=get(url)
     quote=hk_quotes(raw,day)
@@ -96,39 +139,92 @@ def hongkong(day,get):
             mark=quote('13020','CITENCT@EC2707B')
             def offset(x):return (date.fromisoformat('2027-'+x)-asof).days
             def option(k,end,fixings):
-                return AsianOption(k,offset(end),'call',fixing_days=tuple(map(offset,fixings.split())))
+                return AsianOption(
+                    k, offset(end), "call", fixing_days=tuple(map(offset, fixings.split()))
+                )
+
             a=option(450,'07-05','06-25 06-28 06-29 06-30 07-02')
             b=option(465,'07-30','07-23 07-26 07-27 07-28 07-29')
             def pv(trade,z):return trade.price(spot,.0384857,z,.01614,paths=30000,seed=42)/500
             v=brentq(lambda z:pv(a,z)-peer,.03,1.5)
-            out['asian']=card(day,'asian','Tencent · HK$465 average call','HK 13020',pv(b,v),
-                [f'Tencent HKD {spot:.2f} · 500 warrants per share · five closing fixings',
-                 f'Peer HK 13134 · close {peer:.4f} · IV {v:.2%} · strike 450 · Jul 5 expiry',
-                 'Fixed rate 3.84857% and yield 1.614% assumptions · 30,000 paths'],
-                'July 30, 2027 expiry. One different warrant supplies flat volatility. Issuer effects, settlement lag and smile are omitted. Comparison stops before the first peer fixing.',
-                'HKD per warrant',{'HKEX close':url,'Target terms':'https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0529/2026052901153.pdf#page=2',
-                'Peer terms':'https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0601/2026060102435.pdf#page=2'},mark,'Exchange close','direct')
-        except (IndexError,ValueError,ArithmeticError) as e:logging.warning('Tencent unavailable: %s',e)
+            out["asian"] = card(
+                day,
+                "asian",
+                "Tencent · HK$465 average call",
+                "HK 13020",
+                pv(b, v),
+                [
+                    f"Tencent HKD {spot:.2f} · 500 warrants per share · five closing fixings",
+                    f"Peer HK 13134 · close {peer:.4f} · IV {v:.2%} · strike 450 · Jul 5 expiry",
+                    "Fixed rate 3.84857% and yield 1.614% assumptions · 30,000 paths",
+                ],
+                (
+                    "July 30, 2027 expiry. One different warrant supplies "
+                    "flat volatility. Issuer effects, settlement lag and "
+                    "smile are omitted. Comparison stops before the first "
+                    "peer fixing."
+                ),
+                "HKD per warrant",
+                {
+                    "HKEX close": url,
+                    "Target terms": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0529/2026052901153.pdf#page=2",
+                    "Peer terms": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0601/2026060102435.pdf#page=2",
+                },
+                mark,
+                "Exchange close",
+                "direct",
+            )
+        except (IndexError, ValueError, ArithmeticError) as e:
+            logging.warning("Tencent unavailable: %s", e)
     try:
         spot=quote('992','LENOVO GROUP')
         mark=quote('56804','SG#LENOVRC2708F')
         if spot>16:
             t=(date(2027,8,27)-asof).days
             p=BarrierOption(15.4,t,'call',16,'down_out').price_analytic(spot,.0384857,.45,q=.02)/100
-            out['barrier']=card(day,'barrier','Lenovo · bull CBBC','HK 56804',p,
-                [f'Lenovo HKD {spot:.2f} · strike 15.40 · knock-out 16 · 100 units per share',
-                 'Illustrative fixed volatility 45%, rate 3.84857%, yield 2% · Aug 27, 2027 last trading day'],
-                'Related certificate only. A residual payment is possible. The model assumes zero rebate. Gap withheld.',
-                'HKD per unit',{'HKEX close':url,'Terms':'https://hk.warrants.com/tc/cbbc/indicator/code/56804'},mark,'Related close','related')
+            out["barrier"] = card(
+                day,
+                "barrier",
+                "Lenovo · bull CBBC",
+                "HK 56804",
+                p,
+                [
+                    f"Lenovo HKD {spot:.2f} · strike 15.40 · knock-out 16 · 100 units per share",
+                    (
+                        "Illustrative fixed volatility 45%, rate 3.84857%, "
+                        "yield 2% · Aug 27, 2027 last trading day"
+                    ),
+                ],
+                (
+                    "Related certificate only. A residual payment is "
+                    "possible. The model assumes zero rebate. Gap withheld."
+                ),
+                "HKD per unit",
+                {
+                    "HKEX close": url,
+                    "Terms": "https://hk.warrants.com/tc/cbbc/indicator/code/56804",
+                },
+                mark,
+                "Related close",
+                "related",
+            )
             out['barrier']['skip']=True
-    except (IndexError,ValueError,ArithmeticError) as e:logging.warning('Lenovo unavailable: %s',e)
+    except (IndexError, ValueError, ArithmeticError) as e:
+        logging.warning("Lenovo unavailable: %s", e)
     out.update(hongkong_pairs(day, raw, quote, url))
     if 'barrier' in out:
         try:
             out['barrier']['checks']=sg_checks(day,raw.decode('latin1'),quote,url)
-            out['barrier']['checkNote']='SG Lenovo CBBC quotes. Net funding per share inferred from 58007 and 55246 and interpolated to October. These are certificate estimates, separate from the zero-rebate option.'
-        except (ValueError,ArithmeticError):
-            logging.info('No usable SG peer pair')
+            out["barrier"]["checkNote"] = (
+                (
+                    "SG Lenovo CBBC quotes. Net funding per share inferred "
+                    "from 58007 and 55246 and interpolated to October. These "
+                    "are certificate estimates, separate from the zero-rebate "
+                    "option."
+                )
+            )
+        except (ValueError, ArithmeticError):
+            logging.info("No usable SG peer pair")
     return out
 
 
@@ -141,9 +237,13 @@ def close(raw,day):
 
 def enrich(rows,day,books,get=fetch):
     spy=books['SPY']
-    jobs={'SPY trades':lambda:spy_checks(spy,get),'NSE':lambda:nifty(day,get),'HKEX':lambda:hongkong(day,get),
-          'Kalshi':lambda:daily_ranges(day,get),
-          'VIX':lambda:{'variance':strip(spy,close(get(INDEX.format('VIX')),day))}}
+    jobs = {
+        "SPY trades": lambda: spy_checks(spy, get),
+        "NSE": lambda: nifty(day, get),
+        "HKEX": lambda: hongkong(day, get),
+        "Kalshi": lambda: daily_ranges(day, get),
+        "VIX": lambda: {"variance": strip(spy, close(get(INDEX.format("VIX")), day))},
+    }
     with ThreadPoolExecutor(4) as pool:
         tasks={pool.submit(job):name for name,job in jobs.items()}
         for task in as_completed(tasks):
@@ -152,9 +252,19 @@ def enrich(rows,day,books,get=fetch):
                 if tasks[task]=='SPY trades':
                     if result:
                         rows['american']['checks']=result
-                        rows['american']['checkNote']='USD per share. Adjacent American put and call premiums only. Last prices may predate closing inputs.'
+                        rows["american"]["checkNote"] = (
+                            (
+                                "USD per share. Adjacent American put and "
+                                "call premiums only. Last prices may predate "
+                                "closing inputs."
+                            )
+                        )
                     continue
                 rows.update(result)
                 print(tasks[task],','.join(result) or 'no matched quote')
             except Exception as e:
-                logging.warning('%s unavailable (%s). Retaining same-date fallback.',tasks[task],type(e).__name__)
+                logging.warning(
+                    "%s unavailable (%s). Retaining same-date fallback.",
+                    tasks[task],
+                    type(e).__name__,
+                )

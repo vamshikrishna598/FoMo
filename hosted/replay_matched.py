@@ -1,9 +1,10 @@
 """Reproduce the December audit with public files. Run python -m hosted.replay_matched."""
 import json
 from functools import lru_cache
-from .spx_smile import archived
-from .public_sources import nifty, fetch
+
 from .matched import opening_ranges
+from .public_sources import fetch, nifty
+from .spx_smile import archived
 
 
 def replay(get=fetch):

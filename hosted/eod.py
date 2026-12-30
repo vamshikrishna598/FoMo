@@ -158,7 +158,8 @@ def publish(path, target, *, external=True):
         validate(prior)
         return
     data=build(target) if not prior or prior["date"]<str(target) else dict(prior)
-    if data['date']!=str(target): raise ValueError("Unexpected snapshot date")
+    if data["date"] != str(target):
+        raise ValueError("Unexpected snapshot date")
     data.pop('comparisons',None)
     validate(data)
     data["comparisons"]=generate(data,external=external,prior=prior)

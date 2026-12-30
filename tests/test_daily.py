@@ -1,9 +1,10 @@
+import json
 from copy import deepcopy
 from datetime import datetime
-from pathlib import Path
-import json
+
 import pytest
 from fastapi.testclient import TestClient
+
 from hosted import daily, eod, feed, public_sources
 from hosted.app import app
 
@@ -41,13 +42,15 @@ def test_no_rollover_of_quotes(tmp_path,snap,monkeypatch):
     day=datetime.fromisoformat('2026-12-29').date()
     def fail(*a):raise ValueError('missing book')
     monkeypatch.setattr(eod,'build',fail)
-    with pytest.raises(ValueError):eod.publish(p,day,external=False)
+    with pytest.raises(ValueError):
+        eod.publish(p, day, external=False)
     assert old==p.read_bytes()
     modified=deepcopy(snap)
     modified['date']=str(day)
     for b in modified['books'].values():
         b['asof']=str(day)
-        for row in b['rows']:row['days']-=1
+        for row in b["rows"]:
+            row["days"] -= 1
     monkeypatch.setattr(eod,'build',lambda d:modified)
     eod.publish(p,day,external=False)
     rows=feed.validate(json.loads(p.read_text()))['comparisons']
@@ -67,9 +70,12 @@ def test_target_mutation(snap):
 
 def test_match_dates(snap):
     snap['comparisons']['american']['date']='2026-12-01'
-    with pytest.raises(ValueError):feed.validate(snap)
-    with pytest.raises(ValueError):public_sources.hk_quotes(b'DATE: 25 DEC 2026','2026-12-28')
-    with pytest.raises(ValueError):public_sources.close(b'DATE,CLOSE\n12/23/2026,14','2026-12-28')
+    with pytest.raises(ValueError):
+        feed.validate(snap)
+    with pytest.raises(ValueError):
+        public_sources.hk_quotes(b"DATE: 25 DEC 2026", "2026-12-28")
+    with pytest.raises(ValueError):
+        public_sources.close(b"DATE,CLOSE\n12/23/2026,14", "2026-12-28")
 
 
 def test_api(monkeypatch,snap):
@@ -103,14 +109,19 @@ def test_nse_target_is_held_out():
                 c={98:4,99:3.25,100:mark,101:2.25,102:2}[k]
                 val=c if side=='CE' else c+k-100
                 lines.append(f'NIFTY,IDO,2026-12-28,2026-12-28,2027-01-25,100,{val},{k},{side},100,TEST')
-        with ZipFile(buf,'w') as z:z.writestr('daily.csv','\n'.join(lines))
+        with ZipFile(buf, "w") as z:
+            z.writestr("daily.csv", "\n".join(lines))
         return public_sources.nifty('2026-12-28',lambda _:buf.getvalue())['european']
     a,b=book(2.7),book(4.2)
     assert a['price']==b['price'] and a['market']!=b['market']
 
 
 def test_hk_daily_close_and_contract_identity():
-    body=b'DATE: 28 DEC 2026\nPRV.CLO./\n 13020 CITENCT@EC2707B  HKD 0.022 0.020 0.021 7,450,000\n  0.020 0.019 0.020 154,550\n'
+    body = (
+        b"DATE: 28 DEC 2026\nPRV.CLO./\n 13020 CITENCT@EC2707B  HKD 0.022 "
+        b"0.020 0.021 7,450,000\n  0.020 0.019 0.020 154,550\n"
+    )
     parser=public_sources.hk_quotes(body,'2026-12-28')
     assert parser('13020','CITENCT@EC2707B')==.020
-    with pytest.raises(ValueError):parser('13020','OTHER')
+    with pytest.raises(ValueError):
+        parser("13020", "OTHER")

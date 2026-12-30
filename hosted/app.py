@@ -6,14 +6,17 @@ from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
 
 from derivpricing.instruments.equity import (
-    AsianOption, LookbackOption, AmericanOption,
+    AmericanOption,
+    AsianOption,
     Autocallable,
     BarrierOption,
     BasketOption,
     DigitalOption,
     EuropeanOption,
+    LookbackOption,
     VarianceSwap,
 )
 
@@ -26,7 +29,17 @@ app.include_router(router)
 app.include_router(validation_router)
 slots = BoundedSemaphore(1)
 PATHS = 20000
-Kind = Literal["asian", "lookback", "european", "american", "digital", "barrier", "basket", "autocallable", "variance"]
+Kind = Literal[
+    "asian",
+    "lookback",
+    "european",
+    "american",
+    "digital",
+    "barrier",
+    "basket",
+    "autocallable",
+    "variance",
+]
 
 
 @app.get("/healthz")
@@ -142,8 +155,13 @@ def calculate(kind, s, k, d, r, v, side, b, c, coupon, fixed, q, s2, v2, q2):
     if kind == "asian":
         fixings=tuple(range(d-4,d+1))
         result=AsianOption(k,d,side,fixing_days=fixings).price_mc(s,r,v,paths=PATHS,q=q,seed=42)
-        return dict(price=result.price, model="Arithmetic average · Monte Carlo",
-                    x=grid,y=list(map(payoff,grid)),stats={"Fixings":5,"Std. error ($)":result.standard_error})
+        return dict(
+            price=result.price,
+            model="Arithmetic average · Monte Carlo",
+            x=grid,
+            y=list(map(payoff, grid)),
+            stats={"Fixings": 5, "Std. error ($)": result.standard_error},
+        )
     if kind == "lookback":
         trade=LookbackOption(k,d,side)
         price=trade.price_analytic(s,r,v,q=q)
@@ -212,13 +230,14 @@ def matched_binary():
         return {"available": False}
 
 
-from pydantic import BaseModel, Field
 
 
 class Strip(BaseModel):
     forward: float = Field(gt=0,le=100000)
     rate: float = Field(ge=-.05,le=.25)
-    rows: list[tuple[float,Literal["put","call"],float,float]] = Field(min_length=10,max_length=2000)
+    rows: list[tuple[float, Literal["put", "call"], float, float]] = Field(
+        min_length=10, max_length=2000
+    )
 
 
 @app.post("/api/session/strip")

@@ -1,7 +1,9 @@
 """Hold the whole target strike out of each smile. ACT/365 prices, session weights."""
 from datetime import date, timedelta
-from math import exp, log, sqrt, isfinite
+from math import exp, isfinite, log, sqrt
+
 from scipy.optimize import brentq
+
 from derivpricing.instruments.equity import AmericanOption, EuropeanOption, VarianceSwap
 
 
@@ -12,16 +14,16 @@ def solve(price, mark):
 def smile(target, days, rate, pairs):
     # (strike, call mid, put mid) for a single expiry and timestamp
     clean={k:(c,p) for k,c,p in pairs if k!=target and min(c,p)>0}
-    l=max(k for k in clean if k<target)
+    lower=max(k for k in clean if k<target)
     u=min(k for k in clean if k>target)
     def knot(k):
         c,p=clean[k]
         f=k+(c-p)*exp(rate*days/365)
         opt=EuropeanOption(k,days,'call')
         return f,solve(lambda v:opt.price_bsm(f,rate,v,q=rate),c)
-    a,b=knot(l),knot(u)
-    w=log(target/l)/log(u/l)
-    return (a[0]+b[0])/2, a[1]+w*(b[1]-a[1]), (l,u)
+    a,b=knot(lower),knot(u)
+    w=log(target/lower)/log(u/lower)
+    return (a[0]+b[0])/2, a[1]+w*(b[1]-a[1]), (lower,u)
 
 
 def term(asof, target, peers, holidays, minutes_left=0):
@@ -41,7 +43,8 @@ def term(asof, target, peers, holidays, minutes_left=0):
         raise ValueError('No session bracket')
     def days(d):return (d-start).days+minutes_left/1440
     a,b=days(left)*rows[left]**2,days(right)*rows[right]**2
-    if b<a:raise ValueError('Decreasing total variance')
+    if b < a:
+        raise ValueError("Decreasing total variance")
     return sqrt(((1-w)*a+w*b)/days(t)),w
 
 
@@ -57,7 +60,8 @@ def spy(peers):
         return AmericanOption(723,day+222/1440,'call').price_binomial(736,.045,z,steps=1000)
     ivs=[]
     for d,b,a in peers:
-        if d=='2026-12-31':continue
+        if d == "2026-12-31":
+            continue
         days=(date.fromisoformat(d)-date(2026,12,29)).days
         ivs.append((d,solve(lambda z:call(days,z),(b+a)/2)))
     v,w=term('2026-12-29','2026-12-31',ivs,{'2027-01-01'},222)

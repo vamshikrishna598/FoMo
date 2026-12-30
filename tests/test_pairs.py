@@ -1,10 +1,14 @@
 import pytest
-from hosted.pairs import hk_last, replicated_range, issuer_bulls, variance_future, residual_call
+
+from hosted.pairs import hk_last, issuer_bulls, replicated_range, residual_call, variance_future
 from hosted.replay_pairs import replay
 
 
 def test_sales_boundaries():
-    body='13020 ABC  < >[ 20-0.02 ]\n</font></pre><pre><font size="1">  < >\n13021 DEF < >[ 3-0.15 ]< >'
+    body = (
+        '13020 ABC  < >[ 20-0.02 ]\n</font></pre><pre><font size="1">  < '
+        '>\n13021 DEF < >[ 3-0.15 ]< >'
+    )
     assert hk_last(body,'13020','ABC')==.02
     with pytest.raises(ValueError):
         hk_last(body.replace('20-0.02 ]',''),'13020','ABC')
@@ -35,6 +39,7 @@ def test_two_per_page_and_no_invented_mark():
 
 def test_model_only_daily_pairs(monkeypatch):
     import json
+
     from hosted import daily, feed, public_sources
     snapshot=json.loads(feed.seed.read_text())
     monkeypatch.setattr(public_sources,'enrich',lambda *a:None)
@@ -46,8 +51,13 @@ def test_model_only_daily_pairs(monkeypatch):
 
 
 def test_books_are_attached_after_pricing():
-    from hosted.pairs import record, hk_book
-    body='PRV.CLO./\n 13020 CITENCT@EC2707B  HKD 0.022 0.020 0.021 7,450,000\n  0.020 0.019 0.020 154,550\n'
+    from hosted.pairs import hk_book, record
+
+    body = (
+        "PRV.CLO./\n 13020 CITENCT@EC2707B  HKD 0.022 0.020 0.021 7,450,000\n "
+        " 0.020 0.019 0.020 154,550\n"
+    )
+
     def check(raw):
         return hk_book(record('13020',.0199,.02),raw,'13020','CITENCT@EC2707B','https://example.org')
     valid=check(body)

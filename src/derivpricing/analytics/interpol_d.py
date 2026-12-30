@@ -2,6 +2,7 @@ from datetime import date, timedelta
 from math import isfinite, log1p
 
 import numpy as np
+
 try:
     import yfinance as yf
 except ModuleNotFoundError:

@@ -1,6 +1,8 @@
-from datetime import date
 import json
+from datetime import date
+
 import pytest
+
 from hosted import traded as t
 
 
@@ -25,7 +27,12 @@ def test_holdouts_and_age():
 
 def test_print_required():
     def page(url):
-        return b'DJX270115C00505000 <span class="cx-pb-time">Dec 29, 2026</span><span title="Last Price">5.25</span><span title="Volume">3</span>'
+        return (
+            b'DJX270115C00505000 <span class="cx-pb-time">Dec 29, '
+            b'2026</span><span title="Last Price">5.25</span><span '
+            b'title="Volume">3</span>'
+        )
+
     args=('djx',date(2027,1,15),'c',505,date(2026,12,29))
     assert t.opra(page,*args)['market']==5.25
     with pytest.raises(ValueError):
@@ -35,7 +42,9 @@ def test_print_required():
 
 
 def test_earlier_and_same_day_only():
-    sample=b'Stellantis 30/12/26 16.12.45 2,80 -0,60 CT 16.12.44 2,81 -0,40 CT 16.12.22 2,904 -0,21 CT'
+    sample = (
+        b"Stellantis 30/12/26 16.12.45 2,80 -0,60 CT 16.12.44 2,81 -0,40 CT 16.12.22 2,904 -0,21 CT"
+    )
     assert t.spot_at(lambda _:sample,date(2026,12,30),'16:12:44')[:2]==(2.904,22)
     with pytest.raises(ValueError):
         t.spot_at(lambda _:sample,date(2026,12,29),'16:12:44')
@@ -48,7 +57,11 @@ def test_check_prior_redemption():
 
 def test_notes_reject_reference():
     with pytest.raises(ValueError):
-        t.tlx(b'Stellantis IT0005742439 Prezzo di riferimento 96,12','IT0005742439',date(2026,12,30))
+        t.tlx(
+            b"Stellantis IT0005742439 Prezzo di riferimento 96,12",
+            "IT0005742439",
+            date(2026, 12, 30),
+        )
 
 
 def test_partial_outage_isolated(monkeypatch):

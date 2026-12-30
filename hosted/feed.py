@@ -20,7 +20,8 @@ from .snapshot_math import NY, surface_ready
 router = APIRouter()
 lock = Lock()
 repository=os.getenv("FOMO_REPOSITORY","vamshikrishna598/FoMo")
-if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",repository):raise ValueError("Invalid repository")
+if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository):
+    raise ValueError("Invalid repository")
 url = f"https://raw.githubusercontent.com/{repository}/market-data/snapshot.json"
 seed = Path(__file__).with_name("snapshot.json")
 current = None
@@ -29,7 +30,9 @@ issue = False
 
 
 def validate(data):
-    if not isinstance(data, dict) or not str(data.get("credit", "")).startswith("post-no-preference/options + stocks · DoltHub"):
+    if not isinstance(data, dict) or not str(data.get("credit", "")).startswith(
+        "post-no-preference/options + stocks · DoltHub"
+    ):
         raise ValueError("Expected a dated DoltHub options and stocks snapshot")
     day = date.fromisoformat(data["date"])
     if day >= datetime.now(NY).date() or set(data["books"]) != set(SYMBOLS):
@@ -51,9 +54,14 @@ def validate(data):
     if 'comparisons' in data:
         from .daily import KINDS
         rows=data['comparisons']
-        if set(rows)!=set(KINDS):raise ValueError("Missing products")
+        if set(rows) != set(KINDS):
+            raise ValueError("Missing products")
         for key,x in rows.items():
-            if x['kind']!=key or x['date']!=data['date'] or x['basis'] not in ('unavailable','proxy','model','direct','related'):
+            if (
+                x["kind"] != key
+                or x["date"] != data["date"]
+                or x["basis"] not in ("unavailable", "proxy", "model", "direct", "related")
+            ):
                 raise ValueError("Mixed session or basis")
             if 'tradeStudy' in x:
                 from .traded import checked
@@ -61,7 +69,9 @@ def validate(data):
                 session=date.fromisoformat(study['session'])
                 if key not in ('basket','autocallable') or (key=='basket' and session!=day):
                     raise ValueError('Unexpected trade session')
-                if len(study['rows'])>2 or len({r['slot'] for r in study['rows']})!=len(study['rows']):
+                if len(study["rows"]) > 2 or len({r["slot"] for r in study["rows"]}) != len(
+                    study["rows"]
+                ):
                     raise ValueError('Duplicate contract')
                 for trade in study['rows']:
                     if date.fromisoformat(checked(trade)['day'])>session:
@@ -71,11 +81,15 @@ def validate(data):
             if x['basis']!='unavailable' and not (math.isfinite(x['price']) and x['price']>=0):
                 raise ValueError("Invalid model")
             if x['basis'] in ('direct','proxy','related'):
-                if not (math.isfinite(x['market']) and x['market']>0):raise ValueError("Bad quote")
-            elif x['market'] is not None:raise ValueError("Unexpected quote")
+                if not (math.isfinite(x["market"]) and x["market"] > 0):
+                    raise ValueError("Bad quote")
+            elif x["market"] is not None:
+                raise ValueError("Unexpected quote")
             if x['skip']!=(x['basis'] in ('model','related','unavailable')):
                 raise ValueError("Invalid comparison")
-            if 'bid' in x and not (0<x['bid']<=x['ask'] and math.isclose((x['ask']+x['bid'])/2,x['market'])):
+            if "bid" in x and not (
+                0 < x["bid"] <= x["ask"] and math.isclose((x["ask"] + x["bid"]) / 2, x["market"])
+            ):
                 raise ValueError("Invalid midpoint")
         json.dumps(rows,allow_nan=False)
     return data
@@ -91,8 +105,14 @@ def latest():
                 r = requests.get(url, timeout=(3, 8))
                 r.raise_for_status()
                 new = validate(r.json())
-                if current and (new["date"]<current["date"] or
-                        (new['date']==current['date'] and current.get('comparisons') and not new.get('comparisons'))):
+                if current and (
+                    new["date"] < current["date"]
+                    or (
+                        new["date"] == current["date"]
+                        and current.get("comparisons")
+                        and not new.get("comparisons")
+                    )
+                ):
                     raise ValueError("Old or incomplete file")
                 if current is None or new["date"] >= current["date"]:
                     current = new
@@ -118,7 +138,9 @@ def market(symbol: str, diagnostic: bool = False):
         warnings.append("Refresh unavailable. Showing the last validated snapshot.")
     if (datetime.now(NY).date() - date.fromisoformat(data["date"])).days > 4:
         warnings.append("Stale snapshot. Review the valuation date.")
-    value = dict(book, warnings=warnings, refresh_failed=failed, comparisons=data.get("comparisons",{}))
+    value = dict(
+        book, warnings=warnings, refresh_failed=failed, comparisons=data.get("comparisons", {})
+    )
     if diagnostic:
         value = dict(
             symbol=symbol,

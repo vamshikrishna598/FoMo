@@ -1,19 +1,20 @@
 """Independent contract replays for the existing EOD publisher. No web-worker I/O."""
+import json
+import logging
+import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 from functools import lru_cache
 from html import unescape
-import json
-import logging
 from math import exp, isfinite, log1p, sqrt
 from pathlib import Path
-import re
 from zoneinfo import ZoneInfo
 
 import numpy as np
 from scipy.optimize import brentq
 
 from derivpricing.instruments.equity import AmericanOption, Autocallable, BasketOption
+
 from .public_sources import fetch
 
 BORSA = 'https://www.borsaitaliana.it/borsa/'
@@ -25,7 +26,10 @@ STOCK = 'https://stockanalysis.com/'
 FRED = 'https://fred.stlouisfed.org/graph/fredgraph.csv?id=DJIA'
 DIA = 'https://www.ssga.com/us/en/intermediary/etfs/state-street-spdr-dow-jones-industrial-average-etf-trust-dia'
 OPTIONS = 'https://www.dolthub.com/repositories/post-no-preference/options'
-DOW = 'GS CAT AMGN MSFT V TRV UNH SHW AAPL HD JPM AXP MCD GOOGL IBM AMZN JNJ HON CVX MMM PG BA CRM NVDA MRK DIS CSCO WMT KO NKE'.split()
+DOW = (
+    "GS CAT AMGN MSFT V TRV UNH SHW AAPL HD JPM AXP MCD GOOGL IBM AMZN JNJ "
+    "HON CVX MMM PG BA CRM NVDA MRK DIS CSCO WMT KO NKE"
+).split()
 NOTES = [('IT0005742439', .5, .0165), ('IT0005742488', .6, .02)]
 DATES = [date(2027,i,d) for i,d in enumerate([21,18,18,15,20,17,15,19,16,21,18,16],1)]
 ARCHIVE = Path(__file__).with_name('trade_examples.json')
@@ -51,8 +55,11 @@ def history(raw):
     if marker not in text:
         marker=marker.replace('\"a\",','')
     cols=json.JSONDecoder().raw_decode(text.split(marker,1)[1])[0]
-    return {date.fromisoformat(d):(float(s),float(a)) for d,s,a in zip(cols[0],cols[4],cols[5] if len(cols)==7 else cols[4],strict=True)
-            if s and a and s>0 and a>0}
+    return {
+        date.fromisoformat(d): (float(s), float(a))
+        for d, s, a in zip(cols[0], cols[4], cols[5] if len(cols) == 7 else cols[4], strict=True)
+        if s and a and s > 0 and a > 0
+    }
 
 
 def opra(get, root, expiry, side, k, day):
@@ -61,7 +68,11 @@ def opra(get, root, expiry, side, k, day):
     require(f'{root.upper()}{expiry:%y%m%d}{side.upper()}{k*1000:08d}' in text)
     def field(key):
         return re.search(key+r'>([^<]+)<',text)[1].replace(',','')
-    require(datetime.strptime(field('class="cx-pb-time"'),'%b %d %Y').date()==day,'No trade for session')
+
+    require(
+        datetime.strptime(field('class="cx-pb-time"'), "%b %d %Y").date() == day,
+        "No trade for session",
+    )
     px = float(field('title="Last Price"'))
     volume = int(field('title="Volume"'))
     require(0<px<1e6 and volume>0)
@@ -85,7 +96,12 @@ def tlx(raw,isin,day):
     require(stamp and stamp[1]==day.strftime('%d/%m/%y'),'No same-day EuroTLX trade')
     p=re.search(r'Prezzo ultimo contratto ([\d.,]+) Quantità ultimo contratto ([\d.]+)',s)
     require(p and number(p[1])>0 and number(p[2])>0)
-    return dict(market=number(p[1]),volume=int(number(p[2])),time=stamp[2].replace('.',':'),url=TLX.format(isin))
+    return dict(
+        market=number(p[1]),
+        volume=int(number(p[2])),
+        time=stamp[2].replace(".", ":"),
+        url=TLX.format(isin),
+    )
 
 
 def spot_at(get,day,stamp):
@@ -181,10 +197,22 @@ def collect_notes(get,day,asof,rates):
         try:
             spot,lag,url=spot_at(get,day,trade['time'])
             price,se=note_value(day,daily,spot,rate,vol,b,c)
-            result.append(dict(**trade,slot=isin,day=str(day),name=f'Stellantis {b:.0%} · {isin}',
-                price=price,se=se,quality=f'{lag}s earlier spot · '+source,
-                inputs=f'Spot €{spot:g} · vol {vol:.2%} · Euribor {fixings[fixing]:g}% ({fixing}) · monthly {c:.2%}',
-                inputUrl=url))
+            result.append(
+                dict(
+                    **trade,
+                    slot=isin,
+                    day=str(day),
+                    name=f"Stellantis {b:.0%} · {isin}",
+                    price=price,
+                    se=se,
+                    quality=f"{lag}s earlier spot · " + source,
+                    inputs=(
+                        f"Spot €{spot:g} · vol {vol:.2%} · Euribor {fixings[fixing]:g}% "
+                        f"({fixing}) · monthly {c:.2%}"
+                    ),
+                    inputUrl=url,
+                )
+            )
         except Exception as exc:
             logging.warning('%s pricing unavailable (%s)',isin,type(exc).__name__)
     return result
@@ -194,11 +222,19 @@ def option_pairs(day,expiry,spots,books,query):
     def group(symbols):
         names=','.join(repr(s) for s in symbols)
         # Bound strike and expiry coverage to the publisher's 999-row limit.
-        clauses=' OR '.join(f"(act_symbol='{s}' AND strike BETWEEN {spots[s]*.87:.3f} AND {spots[s]*1.13:.3f})" for s in symbols)
-        return query('options',
+        clauses = " OR ".join(
+            f"(act_symbol='{s}' AND strike BETWEEN {spots[s] * 0.87:.3f} AND {spots[s] * 1.13:.3f})"
+            for s in symbols
+        )
+        return query(
+            "options",
             "SELECT date,act_symbol,expiration,strike,call_put,bid,ask FROM option_chain "
             f"WHERE date='{day}' AND act_symbol IN ({names}) AND expiration BETWEEN "
-            f"'{expiry-timedelta(days=5)}' AND '{expiry+timedelta(days=4)}' AND bid>0 AND ({clauses}) LIMIT 999")
+            f"'{expiry - timedelta(days=5)}' AND "
+                f"'{expiry + timedelta(days=4)}' AND bid>0 AND ({clauses}) LIMIT "
+                "999",
+        )
+
     chains={s:[] for s in spots}
     def safe_group(symbols):
         try:
@@ -218,8 +254,11 @@ def option_pairs(day,expiry,spots,books,query):
     pairs={}
     for sym,chain in chains.items():
         if not chain and sym in books and books[sym]["asof"]==str(day):
-            chain=[(date.fromisoformat(r['expiry']),r['strike'],r['option_type'],r['bid'],r['ask'])
-                   for r in books[sym]['rows'] if abs((date.fromisoformat(r['expiry'])-expiry).days)<=5]
+            chain = [
+                (date.fromisoformat(r["expiry"]), r["strike"], r["option_type"], r["bid"], r["ask"])
+                for r in books[sym]["rows"]
+                if abs((date.fromisoformat(r["expiry"]) - expiry).days) <= 5
+            ]
         for d in sorted({r[0] for r in chain},key=lambda d:(abs((d-expiry).days),d)):
             sides=[[r for r in chain if r[0]==d and r[2]==side and abs(r[1]/spots[sym]-1)<.13]
                    for side in ('call','put')]
@@ -237,8 +276,14 @@ def djx_prices(day,expiry,level,rate,q,spots,returns,pairs,targets):
     require(abs(s.sum()/level/100-.16824818)<.00025,'Check Dow composition/divisor')
     require(np.isfinite(returns).all() and np.max(abs(returns))<.50)
     weights=s/s.sum()
-    vols=np.array([implied(day,spots[n],pairs[n],rate,q) if n in pairs else np.std(x,ddof=1)*sqrt(252)
-                   for n,x in zip(DOW,returns,strict=True)])
+    vols = np.array(
+        [
+            implied(day, spots[n], pairs[n], rate, q)
+            if n in pairs
+            else np.std(x, ddof=1) * sqrt(252)
+            for n, x in zip(DOW, returns, strict=True)
+        ]
+    )
     corr=np.corrcoef(returns)
     a=weights*vols
     dia=implied(day,spots['DIA'],pairs['DIA'],rate,q)
@@ -252,14 +297,21 @@ def djx_prices(day,expiry,level,rate,q,spots,returns,pairs,targets):
         opt=BasketOption(k,days,side,(1/30,)*30)
         runs=[opt.price_mc(30*weights*level,rate,vols,matrix,q=q,paths=40000,seed=seed)
               for seed in range(42,74)]
-        return float(np.mean([p.price for p in runs])),float(np.linalg.norm([p.standard_error for p in runs])/len(runs))
+        return float(np.mean([p.price for p in runs])), float(
+            np.linalg.norm([p.standard_error for p in runs]) / len(runs)
+        )
+
     return [estimate(k,side) for k,side in targets],dia,alpha
 
 
 def collect_djx(get,day,books,query):
     import exchange_calendars as xc
     cal=xc.get_calendar('XNYS')
-    expiry=next(d for i in range(10,46) if (d:=day+timedelta(days=i)).weekday()==4 and 15<=d.day<=21)
+    expiry = next(
+        d
+        for i in range(10, 46)
+        if (d := day + timedelta(days=i)).weekday() == 4 and 15 <= d.day <= 21
+    )
     expiry=cal.date_to_session(expiry,direction='previous').date()
     level=float(next(line.split(',')[1] for line in get(FRED).decode().splitlines()
                      if line.startswith(str(day)+',')))/100
@@ -288,7 +340,10 @@ def collect_djx(get,day,books,query):
     page=plain(get(DIA))
     y=re.search(r'Index Dividend Yield.{0,260}?([\d.]+)%',page)
     q=float(y[1])/100
-    require(0<=q<.1 and day.strftime('%b %d %Y').replace(' 0',' ') in page.replace(' 0',' '),'Dated yield required')
+    require(
+        0 <= q < 0.1 and day.strftime("%b %d %Y").replace(" 0", " ") in page.replace(" 0", " "),
+        "Dated yield required",
+    )
     values,vol,blend=djx_prices(day,expiry,level,rate,q,spots,returns,pairs,targets)
     nearby=sum(pairs[n][0][0]!=expiry for n in DOW if n in pairs)
     wide=any((a-b)/((a+b)/2)>.1 for _,_,_,b,a in pairs['DIA'])
@@ -297,14 +352,31 @@ def collect_djx(get,day,books,query):
         if not trade:
             continue
         flags=['EOD · trade time unknown']
-        if wide: flags.append('wide DIA quotes')
-        if trade['volume']<10: flags.append('thin volume')
-        if nearby: flags.append(f'{nearby} nearby expiries')
-        if len(pairs)<31: flags.append(f'{31-len(pairs)} realized vols')
-        result.append(dict(**trade,slot=side,day=str(day),price=price,se=se,
-            name=f'DJX {strike} {side} · {expiry}',quality=' · '.join(flags),
-            inputs=f'Index {level:.4f} · {len(pairs)-1}/30 component IVs · DIA IV {vol:.2%} · correlation blend {blend:.1%} · yield {q:.2%} · rate {rate:.2%}',
-            inputUrl=OPTIONS))
+        if wide:
+            flags.append("wide DIA quotes")
+        if trade["volume"] < 10:
+            flags.append("thin volume")
+        if nearby:
+            flags.append(f"{nearby} nearby expiries")
+        if len(pairs) < 31:
+            flags.append(f"{31 - len(pairs)} realized vols")
+        result.append(
+            dict(
+                **trade,
+                slot=side,
+                day=str(day),
+                price=price,
+                se=se,
+                name=f"DJX {strike} {side} · {expiry}",
+                quality=" · ".join(flags),
+                inputs=(
+                    f"Index {level:.4f} · {len(pairs) - 1}/30 component IVs · DIA IV "
+                    f"{vol:.2%} · correlation blend {blend:.1%} · yield {q:.2%} · "
+                    f"rate {rate:.2%}"
+                ),
+                inputUrl=OPTIONS,
+            )
+        )
     return result
 
 
@@ -324,7 +396,13 @@ def merge(key,session,rows,prior):
         old=latest.get(r['slot'])
         if old and (old['day'],old.get('time',''))>(session,r.get('time','')):
             continue
-        if old and old['day']==session and old.get('time')==r.get('time') and 'Fallback' in r['quality'] and 'Fallback' not in old['quality']:
+        if (
+            old
+            and old["day"] == session
+            and old.get("time") == r.get("time")
+            and "Fallback" in r["quality"]
+            and "Fallback" not in old["quality"]
+        ):
             continue
         latest[r['slot']]=r
     return dict(session=session,rows=[latest[n] for n in slots if n in latest])
@@ -341,7 +419,12 @@ def update(snapshot,prior):
         saved=prev.get('rows',archive[key])
         fresh=[]
         try:
-            if key!='basket' or sum(r['day']==session and 'realized vols' not in r['quality'] for r in saved)<2 or not prev:
+            if (
+                key != "basket"
+                or sum(r["day"] == session and "realized vols" not in r["quality"] for r in saved)
+                < 2
+                or not prev
+            ):
                 proc=subprocess.run([sys.executable,'-m','hosted.traded',key,session],
                     input=json.dumps(snapshot),text=True,capture_output=True,
                     timeout=150 if key=='autocallable' else 460)
@@ -359,6 +442,7 @@ def update(snapshot,prior):
 
 if __name__=='__main__':
     import sys
+
     from .eod import _query
     key,session=sys.argv[1:]
     snap=json.load(sys.stdin)

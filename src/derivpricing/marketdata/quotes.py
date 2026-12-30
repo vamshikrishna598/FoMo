@@ -2,6 +2,7 @@
 import time
 
 import pandas as pd
+
 try:
     import yfinance as yf
 except ModuleNotFoundError:
