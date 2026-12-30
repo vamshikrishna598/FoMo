@@ -109,3 +109,28 @@ threshold-matched sample. matchedModel is available for like-for-like audits.
 The frozen December aggregates use the archived SPXW inputs and the minute
 feed retrieved on December 30. Dates that roll off cannot be re-fetched from
 that feed. Verify data rights before external redistribution.
+
+### Smile dynamics study
+
+The binary tab displays four alternatives on a common set of fills. The
+existing normalized-moneyness mark remains the default. Sticky strike retains
+the opening volatility at each absolute strike. Sticky delta solves for the
+opening strike with the same Black forward delta, including the derivative
+of that mapping in the digital payoff. Both use actual calendar time for
+carry and discounting.
+
+Linear variance spends an equal share per second. The empirical profile uses
+[Sina .INX five-minute bars](https://stock.finance.sina.com.cn/usstock/api/json.php/US_MinKService.getMinK?symbol=.INX&type=5)
+from the eight most recent complete 78-bar sessions strictly before valuation.
+Each session's squared intraday log returns are normalized to sum to one
+and averaged with equal session weights. The cumulative profile is interpolated
+in fractional session time, including an approximation for early closes.
+This estimates the timing of realized variance, not observed intraday implied
+volatility. Both schedules start with the same initial total variance.
+No target prices enter the fit.
+
+Missing history or an unsupported boundary suppresses the four-way comparison
+for the affected sample. The existing price and trade data remain available.
+The frozen five-session comparison stores aggregate prices and training dates.
+Rebuilding those aggregates requires the original rolling windows. No new
+credentials, persistent services, or Python packages are required.

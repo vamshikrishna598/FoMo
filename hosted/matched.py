@@ -221,8 +221,8 @@ def opening_card(day,rows):
     from .spx_smile import OPEN_URL,VOL_URL
     first=next((r for r in rows if r['matched'] and 'smile' in r),
                next((r for r in rows if r['matched']),None))
-    from .spx_minutes import SOURCE
-    sources={'Sina SPX minutes':SOURCE,'SPX history':OPEN_URL,'VIX1D open':VOL_URL}
+    from .spx_minutes import SOURCE,FIVE_MINUTE
+    sources={'SPX five-minute history':FIVE_MINUTE,'Sina SPX minutes':SOURCE,'SPX history':OPEN_URL,'VIX1D open':VOL_URL}
     inputs=['Fixed $25 ranges · same-day close · 09:30–10:00 ET trades',
             'Prior SPXW smile · re-centred at the opening forward',
             'Assumed rate 4.34% · yield 1.50%']
@@ -257,7 +257,7 @@ def retain_opening(old,new):
         def coverage(r):
             return r['matched'],r['observed'],r['total'] is not None
         def preference(r):
-            return (*coverage(r),r.get('fillReplay',{}).get('count',0))
+            return (*coverage(r),r.get('fillReplay',{}).get('count',0),'dynamics' in r.get('fillReplay',{}))
         row=dict(max((now,prior),key=preference))
         if row.get('openReplication') is None:
             row['openReplication']=prior.get('openReplication') if now.get('openReplication') is None else now['openReplication']

@@ -6,6 +6,7 @@ import json
 import logging
 
 from .spx_smile import Smile
+from .smile_dynamics import FIVE_MINUTE, compare, profile
 
 NY = ZoneInfo('America/New_York')
 SOURCE = ('https://stock.finance.sina.com.cn/usstock/api/json.php/'
@@ -64,6 +65,11 @@ def price_fills(day, reports, smile, get):
     except (ValueError, OSError, TypeError, AttributeError, KeyError) as exc:
         logging.warning('SPX minute series unavailable (%s)',type(exc).__name__)
         quotes = {}
+    try:
+        history = profile(get(FIVE_MINUTE),day)
+    except (ValueError,OSError,TypeError,KeyError,AttributeError,OverflowError) as exc:
+        logging.warning('SPX variance profile unavailable (%s)',type(exc).__name__)
+        history = None
     start = datetime.fromisoformat(day+'T09:30').replace(tzinfo=NY)
     for r in reports:
         if 'smile' not in r:
@@ -75,6 +81,7 @@ def price_fills(day, reports, smile, get):
         low = int(r['ticker'].split('-B')[1])-12
         units = actual = value = matched_units = matched_value = 0.
         count = matched = first = 0
+        inputs = []
         for ts,n,px,has_legs in r.get('_fills',()):
             elapsed = ts-start.timestamp()
             if not 0<=elapsed<1800:
@@ -86,6 +93,7 @@ def price_fills(day, reports, smile, get):
                 model = at_fill(smile,spot,elapsed,duration,low)
             except ValueError:
                 continue
+            inputs.append((spot,elapsed,n))
             count+=1
             first+=int(elapsed<60)
             units+=n
@@ -100,4 +108,9 @@ def price_fills(day, reports, smile, get):
             result.update(model=value/units,market=actual/units)
         if matched and matched==r['matched']:
             result['matchedModel']=matched_value/matched_units
+        if history is not None and inputs:
+            try:
+                result['dynamics']=compare(smile,inputs,low,duration,history)
+            except (ValueError,ArithmeticError) as exc:
+                logging.warning('Method comparison withheld (%s)',type(exc).__name__)
         r['fillReplay']=result

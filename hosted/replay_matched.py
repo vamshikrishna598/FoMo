@@ -13,7 +13,7 @@ def replay(get=fetch):
         n=nifty(day,get,strike=25400,expiry='2027-01-25')['european']
         ranges=opening_ranges(day,get,7400,hour=13 if d==24 else 16,collect=True)
         output.append(dict(day=day,nifty=n['checks'],ranges=ranges))
-    archived(output,minute_get=lru_cache(maxsize=1)(get))
+    archived(output,minute_get=lru_cache(maxsize=2)(get))
     for session in output:
         for row in session['ranges']:
             row.pop('_fills',None)

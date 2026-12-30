@@ -275,6 +275,45 @@ function contractChecks(target,key,card){
   if(fresh.length)draw(fresh,'Snapshot · '+card.date,card.checkNote||(key==='asian'?'Target quotes are excluded. Strike mismatch remains.':'Trades may predate closing inputs. Both target sides are held out.'));
   if(fresh.length<2)draw(saved.rows,'Historical examples · December 2026 · fixed inputs',saved.note);
   }
+  if(key==='digital'){
+    const panel=add(group,'details','');
+    add(panel,'summary','Volatility decay · sticky strike vs sticky delta');
+    add(panel,'p','Each method starts from the same opening SPXW smile. Sticky strike keeps volatility at each strike. Sticky delta follows the same Black forward delta. Linear variance follows time remaining. The historical curve uses the preceding eight complete full sessions, scaled to session length.');
+    function dynamicsTable(title,items){
+      add(panel,'div',title).className='eyebrow';
+      const keys=['strikeLinear','deltaLinear','strikeProfile','deltaProfile'];
+      const data=items.filter(({row})=>row.fillReplay?.market>0&&keys.every(k=>Number.isFinite(row.fillReplay.dynamics?.[k])));
+      if(!data.length){add(panel,'p','No complete four-method sample for this date.');return}
+      const wrap=add(panel,'div','');wrap.className='priceScroll';wrap.tabIndex=0;
+      const table=add(wrap,'table','');table.setAttribute('aria-label',title);
+      const head=table.createTHead().insertRow();
+      for(const label of ['Date · SPX range','Fills','VWAP','Strike · linear','Delta · linear','Strike · historical','Delta · historical','Variance used by 10:00'])
+        add(head,'th',label).scope='col';
+      const body=table.createTBody(), errors=[0,0,0,0];
+      for(const {day,row} of data){
+        const q=row.fillReplay,d=q.dynamics,tr=body.insertRow();
+        linked(tr.insertCell(),day+' · '+(row.interval||row.ticker),row.url||row.source);
+        tr.insertCell().textContent=q.count+' / '+row.total;
+        tr.insertCell().textContent=q.market.toFixed(5);
+        keys.forEach((k,i)=>{
+          const gap=100*(d[k]/q.market-1),cell=tr.insertCell();
+          errors[i]+=Math.abs(gap);
+          cell.textContent=d[k].toFixed(5)+' ('+signedGap(gap)+')';
+          if(Math.abs(gap)>priceLimits.digital[1])cell.className='breach';
+        });
+        const used=tr.insertCell();
+        used.textContent=(100*d.first30).toFixed(1)+'%';
+        used.title=d.dates.join(', ');
+      }
+      const foot=table.createTFoot().insertRow();
+      const label=foot.insertCell();label.colSpan=3;label.textContent='Mean absolute percentage error';
+      for(const v of errors)foot.insertCell().textContent=(v/data.length).toFixed(2)+'%';
+      foot.insertCell();
+    }
+    if(card.opening)dynamicsTable('Daily comparison',card.checks.map(row=>({day:card.date,row})));
+    dynamicsTable('Five-session study · December 2026',saved.history.slice(-5).flatMap(d=>d.rows.map(row=>({day:d.day,row}))));
+    add(panel,'small','USD per $1. Each row uses identical fills and size weights. Brackets show the signed gap to VWAP. The variance curve is a historical estimate. Dec 30 uses archived opening inputs.');
+  }
   if(saved.history){
     const history=add(group,'details','');
     add(history,'summary','Seven-session replay · 21–30 Dec 2026');
@@ -733,7 +772,24 @@ const datedChecks = {
               "opens": 0,
               "model": 0.08710652621788409,
               "market": 0.08200480192076831,
-              "matchedModel": 0.08710652621788409
+              "matchedModel": 0.08710652621788409,
+              "dynamics": {
+                "strikeLinear": 0.08370607974144234,
+                "deltaLinear": 0.08710583661125942,
+                "strikeProfile": 0.08161230808306731,
+                "deltaProfile": 0.08452236217394496,
+                "dates": [
+                  "2026-12-11",
+                  "2026-12-14",
+                  "2026-12-15",
+                  "2026-12-16",
+                  "2026-12-17",
+                  "2026-12-18",
+                  "2026-12-21",
+                  "2026-12-22"
+                ],
+                "first30": 0.19261176959852322
+              }
             },
             "priorVix": 13.03,
             "smileCount": 11,
@@ -759,7 +815,24 @@ const datedChecks = {
               "count": 1,
               "opens": 0,
               "model": 0.02356348279844292,
-              "market": 0.03
+              "market": 0.03,
+              "dynamics": {
+                "strikeLinear": 0.02349887129531049,
+                "deltaLinear": 0.02356343036406613,
+                "strikeProfile": 0.022246886192321562,
+                "deltaProfile": 0.022177095024173622,
+                "dates": [
+                  "2026-12-11",
+                  "2026-12-14",
+                  "2026-12-15",
+                  "2026-12-16",
+                  "2026-12-17",
+                  "2026-12-18",
+                  "2026-12-21",
+                  "2026-12-22"
+                ],
+                "first30": 0.19261176959852322
+              }
             },
             "priorVix": 13.03,
             "smileCount": 11,
@@ -798,7 +871,24 @@ const datedChecks = {
               "opens": 2,
               "model": 0.23792290941474717,
               "market": 0.2588581314878893,
-              "matchedModel": 0.2940541636551738
+              "matchedModel": 0.2940541636551738,
+              "dynamics": {
+                "strikeLinear": 0.25141371869802975,
+                "deltaLinear": 0.23792374697649682,
+                "strikeProfile": 0.24989031380966376,
+                "deltaProfile": 0.23625468670050617,
+                "dates": [
+                  "2026-12-14",
+                  "2026-12-15",
+                  "2026-12-16",
+                  "2026-12-17",
+                  "2026-12-18",
+                  "2026-12-21",
+                  "2026-12-22",
+                  "2026-12-23"
+                ],
+                "first30": 0.3921061111766375
+              }
             },
             "priorVix": 12.42,
             "smileCount": 8,
@@ -832,7 +922,24 @@ const datedChecks = {
               "opens": 1,
               "model": 0.35755173330166257,
               "market": 0.4344245241257193,
-              "matchedModel": 0.36137720339063706
+              "matchedModel": 0.36137720339063706,
+              "dynamics": {
+                "strikeLinear": 0.37286022868640706,
+                "deltaLinear": 0.35755364234011217,
+                "strikeProfile": 0.4014531831053034,
+                "deltaProfile": 0.3886244149736061,
+                "dates": [
+                  "2026-12-14",
+                  "2026-12-15",
+                  "2026-12-16",
+                  "2026-12-17",
+                  "2026-12-18",
+                  "2026-12-21",
+                  "2026-12-22",
+                  "2026-12-23"
+                ],
+                "first30": 0.3921061111766375
+              }
             },
             "priorVix": 12.42,
             "smileCount": 8,
@@ -871,7 +978,24 @@ const datedChecks = {
               "opens": 0,
               "model": 0.2757912867623208,
               "market": 0.29166819431714025,
-              "matchedModel": 0.2757912867623208
+              "matchedModel": 0.2757912867623208,
+              "dynamics": {
+                "strikeLinear": 0.27530367133114736,
+                "deltaLinear": 0.27579138112214213,
+                "strikeProfile": 0.28373207118129773,
+                "deltaProfile": 0.28683615357075665,
+                "dates": [
+                  "2026-12-14",
+                  "2026-12-15",
+                  "2026-12-16",
+                  "2026-12-17",
+                  "2026-12-18",
+                  "2026-12-21",
+                  "2026-12-22",
+                  "2026-12-23"
+                ],
+                "first30": 0.23889527252112686
+              }
             },
             "priorVix": 11.19,
             "smileCount": 8,
@@ -905,7 +1029,24 @@ const datedChecks = {
               "opens": 1,
               "model": 0.2512703192943589,
               "market": 0.25999999999999995,
-              "matchedModel": 0.2512703192943589
+              "matchedModel": 0.2512703192943589,
+              "dynamics": {
+                "strikeLinear": 0.25481236723152056,
+                "deltaLinear": 0.25126894390104465,
+                "strikeProfile": 0.25911178547894437,
+                "deltaProfile": 0.2566645486146989,
+                "dates": [
+                  "2026-12-14",
+                  "2026-12-15",
+                  "2026-12-16",
+                  "2026-12-17",
+                  "2026-12-18",
+                  "2026-12-21",
+                  "2026-12-22",
+                  "2026-12-23"
+                ],
+                "first30": 0.23889527252112686
+              }
             },
             "priorVix": 11.19,
             "smileCount": 8,
@@ -944,7 +1085,24 @@ const datedChecks = {
               "opens": 0,
               "model": 0.21075048811405683,
               "market": 0.22923076923076927,
-              "matchedModel": 0.21075048811405683
+              "matchedModel": 0.21075048811405683,
+              "dynamics": {
+                "strikeLinear": 0.21445195685903712,
+                "deltaLinear": 0.2107517013092834,
+                "strikeProfile": 0.2209177105632546,
+                "deltaProfile": 0.21545234088540693,
+                "dates": [
+                  "2026-12-15",
+                  "2026-12-16",
+                  "2026-12-17",
+                  "2026-12-18",
+                  "2026-12-21",
+                  "2026-12-22",
+                  "2026-12-23",
+                  "2026-12-28"
+                ],
+                "first30": 0.24526197152281437
+              }
             },
             "priorVix": 10.33,
             "smileCount": 8,
@@ -976,7 +1134,24 @@ const datedChecks = {
               "opens": 1,
               "model": 0.3144455536859519,
               "market": 0.35418682235196003,
-              "matchedModel": 0.3144455536859519
+              "matchedModel": 0.3144455536859519,
+              "dynamics": {
+                "strikeLinear": 0.31774814858384426,
+                "deltaLinear": 0.3144459272731578,
+                "strikeProfile": 0.328773892321525,
+                "deltaProfile": 0.32646758000577947,
+                "dates": [
+                  "2026-12-15",
+                  "2026-12-16",
+                  "2026-12-17",
+                  "2026-12-18",
+                  "2026-12-21",
+                  "2026-12-22",
+                  "2026-12-23",
+                  "2026-12-28"
+                ],
+                "first30": 0.24526197152281437
+              }
             },
             "priorVix": 10.33,
             "smileCount": 8,
@@ -1015,7 +1190,24 @@ const datedChecks = {
               "opens": 0,
               "model": 0.3077539873443379,
               "market": 0.35155692127597304,
-              "matchedModel": 0.31553071529367066
+              "matchedModel": 0.31553071529367066,
+              "dynamics": {
+                "strikeLinear": 0.30588494966200547,
+                "deltaLinear": 0.30775504604552156,
+                "strikeProfile": 0.3226468020856881,
+                "deltaProfile": 0.3263714956110523,
+                "dates": [
+                  "2026-12-16",
+                  "2026-12-17",
+                  "2026-12-18",
+                  "2026-12-21",
+                  "2026-12-22",
+                  "2026-12-23",
+                  "2026-12-28",
+                  "2026-12-29"
+                ],
+                "first30": 0.24410028567404685
+              }
             },
             "priorVix": 10.46,
             "smileCount": 8,
@@ -1049,7 +1241,24 @@ const datedChecks = {
               "opens": 0,
               "model": 0.3170002253046581,
               "market": 0.3438379204892966,
-              "matchedModel": 0.3170002253046581
+              "matchedModel": 0.3170002253046581,
+              "dynamics": {
+                "strikeLinear": 0.3161479894508674,
+                "deltaLinear": 0.3169992384552269,
+                "strikeProfile": 0.32950870663732124,
+                "deltaProfile": 0.3333563151182529,
+                "dates": [
+                  "2026-12-16",
+                  "2026-12-17",
+                  "2026-12-18",
+                  "2026-12-21",
+                  "2026-12-22",
+                  "2026-12-23",
+                  "2026-12-28",
+                  "2026-12-29"
+                ],
+                "first30": 0.24410028567404685
+              }
             },
             "priorVix": 10.46,
             "smileCount": 8,
