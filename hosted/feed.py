@@ -55,6 +55,17 @@ def validate(data):
         for key,x in rows.items():
             if x['kind']!=key or x['date']!=data['date'] or x['basis'] not in ('unavailable','proxy','model','direct','related'):
                 raise ValueError("Mixed session or basis")
+            if 'tradeStudy' in x:
+                from .traded import checked
+                study=x['tradeStudy']
+                session=date.fromisoformat(study['session'])
+                if key not in ('basket','autocallable') or (key=='basket' and session!=day):
+                    raise ValueError('Unexpected trade session')
+                if len(study['rows'])>2 or len({r['slot'] for r in study['rows']})!=len(study['rows']):
+                    raise ValueError('Duplicate contract')
+                for trade in study['rows']:
+                    if date.fromisoformat(checked(trade)['day'])>session:
+                        raise ValueError('Future trade')
             if not isinstance(x['inputs'],list) or not isinstance(x['sources'],dict):
                 raise ValueError("Missing source")
             if x['basis']!='unavailable' and not (math.isfinite(x['price']) and x['price']>=0):

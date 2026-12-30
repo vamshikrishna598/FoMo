@@ -155,3 +155,41 @@ Kalshi quotes and fills never enter the fit. Spread comparisons weight only
 fills with a two-sided preceding completed minute. These quotes can be stale.
 The replay has no simultaneous intraday SPXW surface. Dec 30 uses archived
 opening inputs. The mixture remains a diagnostic alongside the existing model.
+
+### Executed autocallable and basket references
+
+The existing scheduled hosted.eod publisher adds tradeStudy to the basket and
+autocallable cards. The independent ticket examples remain separate. Render
+serves saved results and requires no market credentials or additional process.
+Each optional collector has a separate timeout. A failed refresh preserves
+previous verified rows with their original dates. Historical matches never
+count toward a newer session. The prepared site contains a labelled archive
+for snapshots predating these fields. The browser displays model minus trade
+divided by trade, with internal thresholds of 2% and 3% respectively. No
+synchronous target bid or ask is assumed.
+
+* Milan uses the local session date, independent of the previous US close.
+  Both UniCredit Stellantis notes reference 2.991, monthly memory coupons,
+  a 95% call from March 18 and a maturity-only barrier. The two notes share
+  the same assumed observation calendar and a seven-day payment lag. Use
+  EuroTLX trade time and size, and a strictly earlier Borsa Italiana stock
+  print no more than five minutes old. Calibrate to prior US STLA 3-dollar
+  options (nearest integer strike as spot moves), or flag a fallback to
+  60-session realized Milan volatility. Rates use prior 12-month Euribor.
+  No dividends, issuer spread or currency adjustment. Withhold on observation
+  dates, possible calls, incomplete fixing history and after maturity.
+* US uses the snapshot date, FRED DJIA, physical Dow components from the
+  Dec 29 2026 DIA holdings and a divisor guard. Review the component list
+  and divisor after rebalances. Use the monthly DJX expiry at least ten
+  days out, nearest five-point strike for the call, five lower for the put.
+  ChartExchange last sales require the exact OPRA code, date and volume.
+  Fit separate DoltHub component and DIA mids with American trees. Use
+  Stock Analysis adjusted histories (close if absent), 60 daily returns and
+  State Street index yield. Flag nearby expiries, wide DIA markets, low
+  volume and missing component IVs. Withhold if fewer than 25 IV pairs
+  or no DIA pair. Scale correlations toward independence or perfect
+  correlation to match the DIA instantaneous variance, then price with
+  32 batches of 40,000 paths. Time of the last trade is unknown.
+* Trade prices enter only in the final comparison. These are public,
+  delayed sources with changing coverage. The hosted API exposes the
+  extra results under rows.<product>.tradeStudy in /api/comparisons.

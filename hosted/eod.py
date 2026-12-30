@@ -81,7 +81,7 @@ def build_one(symbol, day, spot, chain, curve):
         raise ValueError(f"{symbol} mixed or duplicate contracts")
     rows = []
     counts = Counter()
-    rates = {d: float(interpolate_rate_curve(curve, d)[0]) for d in (30, 90, 365)}
+    rates = {d: float(interpolate_rate_curve(curve, d)[0]) for d in (30, 90, 180, 365)}
     for expiry, group in frame.groupby("expiration"):
         d = (date.fromisoformat(expiry) - day).days
         if not 7 <= d <= 730:
@@ -162,6 +162,9 @@ def publish(path, target, *, external=True):
     data.pop('comparisons',None)
     validate(data)
     data["comparisons"]=generate(data,external=external,prior=prior)
+    if external:
+        from .traded import update
+        update(data,prior)
     validate(data)
     temp=path.with_suffix(".tmp")
     temp.write_text(json.dumps(data,allow_nan=False,separators=(",",":"))+"\n")

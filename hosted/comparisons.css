@@ -33,3 +33,8 @@
 #comparison .neutral{background:#eef2fa;color:#304862}
 #comparison .checkLimits{color:#385067;font-size:13px;line-height:1.6;margin:10px 0 18px}
 #comparison .paired .eyebrow{margin-top:16px}
+#comparison .executed .priceScroll .quality{min-width:185px;max-width:245px;white-space:normal;text-align:left;font-size:12px;color:#66440e;background:#fff9ed}
+#comparison .executed .priceScroll td:first-child{white-space:normal;min-width:145px}
+#comparison .executed .priceScroll td:nth-child(2){white-space:normal;min-width:95px}
+#comparison .executed .priceScroll td:nth-child(3){font-weight:650}
+#comparison .executed details p{line-height:1.65}

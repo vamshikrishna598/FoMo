@@ -110,12 +110,73 @@ function displayCheck(key, c=comparisons[key]){
 }
 
 
+function tradedPanel(target,key,study,failed){
+  const isNote=key==='autocallable';
+  const rows=study?.rows?.length?study.rows:(typeof tradeExamples==='undefined'?[]:tradeExamples[key]);
+  const section=document.createElement('section');
+  section.className='check paired executed';
+  target.replaceChildren(section);
+  function add(parent,tag,text,css=''){
+    const el=document.createElement(tag);
+    el.textContent=text;el.className=css;parent.append(el);return el;
+  }
+  function link(parent,label,url){
+    if(typeof url!=='string'||!url.startsWith('https://'))return add(parent,'span',label);
+    const a=add(parent,'a',label);a.href=url;a.rel='noopener noreferrer';a.target='_blank';
+  }
+  const current=r=>!failed&&study?.session===r.day&&Date.now()-Date.parse(r.day+'T23:59:59Z')<4*86400000;
+  const count=rows.filter(current).length;
+  add(section,'div','Market comparison · '+(isNote?'EuroTLX · EUR per 100 face':'DJX · index points'),'eyebrow');
+  add(section,'h2',isNote?'Stellantis memory autocallables':'Dow 30 basket options');
+  add(section,'p',study?'Trade session '+study.session+' · '+count+' of 2 current'+(count<2?' · Earlier results are historical only.':''):'Historical trades · Daily feed unavailable.','checkLimits');
+  add(section,'small',limitText(key)+'. Reference contracts are independent of the ticket above.');
+  const wrap=add(section,'div','','priceScroll');wrap.tabIndex=0;
+  const table=add(wrap,'table','');table.setAttribute('aria-label',key+' executed prices');
+  const head=table.createTHead().insertRow();
+  for(const title of ['Contract','Trade date','FoMo','Traded','Gap','Result',isNote?'Trade size':'Daily volume','Data quality'])
+    add(head,'th',title).scope='col';
+  const body=table.createTBody();
+  for(const r of rows){
+    const tr=body.insertRow(),gap=100*(r.price/r.market-1);
+    const pass=Math.abs(gap)<=priceLimits[key][1];
+    link(tr.insertCell(),r.name,r.url);
+    tr.insertCell().textContent=r.day+(r.time?' · '+r.time+' CET':'');
+    tr.insertCell().textContent=r.price.toFixed(4);
+    tr.insertCell().textContent=r.market.toFixed(2);
+    tr.insertCell().textContent=signedGap(gap);
+    add(tr.insertCell(),'span',pass?'Within tolerance':'Review','badge '+(pass?'pass':'breach'));
+    tr.insertCell().textContent=r.volume.toLocaleString('en-US');
+    const q=tr.insertCell();q.className='quality';
+    if(!current(r))add(q,'strong','Historical · ');
+    add(q,'span',r.quality);
+  }
+  if(!rows.length)add(section,'p','No verified trades available.');
+  add(section,'p',isNote?
+    'Last sales compared with an earlier Milan stock trade. Both certificates use the same March 2027 first call and 95% trigger. US share volatility is a proxy. No issuer spread, FX adjustment or dividends.':
+    'Listed DJX trades test a 30-stock price-weighted basket. The model adjusts 60-session correlations using DIA options. End-of-day inputs may differ from the trade time. These are not quotes for a custom two-stock basket.');
+  add(section,'small','Gap is relative to the last trade. No synchronized target bid and ask were verified. Historical rows are excluded from current coverage.');
+  const details=add(section,'details','');
+  add(details,'summary','Independent inputs and simulation error');
+  for(const r of rows){
+    const p=add(details,'p','');
+    link(p,r.name,r.inputUrl);
+    p.append(' · '+r.inputs+' · Monte Carlo standard error '+r.se.toFixed(4));
+  }
+  if(isNote){
+    link(details,'Issuer terms','https://www.onemarkets.it/content/onemarkets-relaunch-it/it/productpage.html/IT0005742439');
+    details.append(' · ');link(details,'12-month Euribor','https://www.euribor-rates.eu/en/current-euribor-rates/4/euribor-rate-12-months/');
+  }else{
+    link(details,'Dow close','https://fred.stlouisfed.org/series/DJIA');
+    details.append(' · ');link(details,'DIA','https://www.ssga.com/us/en/intermediary/etfs/state-street-spdr-dow-jones-industrial-average-etf-trust-dia');
+  }
+}
 function showSession(key,rows,day,failed){
  const target=$('comparison');
  const raw=rows?.[key];
  const usable=raw&&raw.date===day&&raw.kind===key;
  function show(archive){
    if(archive)displayCheck(key);
+   else if(key==='basket'||key==='autocallable')tradedPanel(target,key,usable?raw.tradeStudy:null,failed);
    else if(usable){
      const esc=x=>{const node=document.createElement('span');node.textContent=String(x);return node.innerHTML.replaceAll('"','&quot;')};
      const c={...raw,scenarios:{},sources:{},inputs:raw.inputs.map(esc)};
