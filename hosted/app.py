@@ -170,8 +170,9 @@ def calculate(kind, s, k, d, r, v, side, b, c, coupon, fixed, q, s2, v2, q2):
         price = EuropeanOption(k, d, side).price_bsm
         model = "Black–Scholes–Merton"
     elif kind == "american":
-        price = AmericanOption(k, d, side).price_binomial
-        model = "Binomial · 1,000 steps"
+        option = AmericanOption(k, d, side)
+        price = option.price_binomial
+        model = "Binomial · 1,000 steps · PDE Greeks"
     else:
         price = DigitalOption(k, d, side, "cash", 1).price_bsm
         model = "Cash digital"
@@ -180,7 +181,11 @@ def calculate(kind, s, k, d, r, v, side, b, c, coupon, fixed, q, s2, v2, q2):
     price = partial(price, q=q)
     pv = price(s, r, v)
     h = s * 0.01
-    up, down = price(s + h, r, v), price(s - h, r, v)
+    # Keep the ticket PV and risk stencils separate. Every point in the
+    # American stencil must use the PDE, including the unbumped value.
+    risk = partial(option.price_pde, q=q) if kind == "american" else price
+    center = risk(s, r, v) if kind == "american" else pv
+    up, down = risk(s + h, r, v), risk(s - h, r, v)
     return dict(
         price=pv,
         model=model,
@@ -192,8 +197,8 @@ def calculate(kind, s, k, d, r, v, side, b, c, coupon, fixed, q, s2, v2, q2):
         y=[int(sign * (x - k) > 0) if kind == "digital" else payoff(x) for x in grid],
         stats={
             "Delta": (up - down) / (2 * h),
-            "Gamma": (up + down - 2 * pv) / h**2,
-            "Vega (+1 vol pt)": price(s, r, v + 0.01) - pv,
+            "Gamma": (up + down - 2 * center) / h**2,
+            "Vega (+1 vol pt)": risk(s, r, v + 0.01) - center,
         },
     )
 

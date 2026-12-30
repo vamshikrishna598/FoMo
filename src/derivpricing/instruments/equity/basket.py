@@ -181,8 +181,24 @@ class BasketOption:
         s, v, y, _ = self._inputs(spots,rate,vols,corr,q)
         if self.days < 1 or np.any(v < .001) or not isinstance(seed,(int,np.integer)):
             raise ValueError("Use at least one day, vols >= .001 and an integer seed.")
-        def price(stock=s, vol=v, r=rate):
-            return self.price(stock,r,vol,corr,y,paths,seed)
+        use_integral = len(s) == 2 and self.average == "arithmetic"
+        if use_integral:
+            from .smooth_risk import basket_value
+
+            self._inputs(s, rate, v, corr, y, simulation=True)
+            if not isinstance(paths, (int, np.integer)) or paths < 2:
+                raise ValueError("Use at least two paths.")
+            rho = np.asarray(corr, dtype=float)[0, 1]
+            # Keep the path method at the zero-volatility bump boundary.
+            use_integral = v.min() > .001 and abs(rho) <= .99
+
+        def price(stock=s, vol=v, r=rate, trade=self):
+            if use_integral:
+                return basket_value(
+                    np.asarray(trade.weights), trade.strike, trade.option_type, trade.days,
+                    stock, vol, r, y, rho,
+                )
+            return trade.price(stock,r,vol,corr,y,paths,seed)
         base = price()
         delta, gamma, vega = [], [], []
         for i, unit in enumerate(np.eye(len(s))):
@@ -193,5 +209,5 @@ class BasketOption:
             vega.append(5*(price(vol=v+.001*unit)-price(vol=v-.001*unit)))
         rolled = replace(self,days=self.days-1)
         return dict(delta=delta, gamma=gamma, vega=vega,
-                    theta=rolled.price(s,rate,v,corr,y,paths,seed)-base,
+                    theta=price(trade=rolled)-base,
                     rho=(price(r=rate+.0001)-price(r=rate-.0001))/2)
