@@ -752,7 +752,7 @@ class MarketSnapshot:
             raise ValueError("max_extrapolation_days must be finite and nonnegative")
         key = (
             float(strike),
-            int(days),
+            float(days),
             model,
             option_type,
             max_extrapolation_days,
@@ -767,7 +767,7 @@ class MarketSnapshot:
             if frame is None or frame.empty:
                 raise ValueError("No option quotes are available")
             candidates = frame[
-                (frame["days"] == int(days))
+                (frame["days"] == float(days))
                 & (frame["strike"] == float(strike))
             ]
             if option_type is not None:
@@ -786,14 +786,16 @@ class MarketSnapshot:
             iv = self.vol_engine.implied_volatility(
                 self.spot,
                 float(strike),
-                int(days) / 365,
+                float(days) / 365,
                 str(row["option_type"]),
                 float(row["mid"]),
-                self.get_rate(int(days)),
-                self.get_dividend_yield(int(days)),
+                self.get_rate(float(days)),
+                self.get_dividend_yield(float(days)),
             )
-        elif model in ("linear", "market_iv"):
-            iv = self.vol_engine.interpolate_volsurface(int(days), float(strike))
+        elif model == "linear":
+            from derivpricing.analytics.linear_call import pricing_iv
+
+            iv = pricing_iv(self.vol_engine, float(days), float(strike))
         elif model == "svi":
             from derivpricing.marketdata.quality import require_volatility_source
 
@@ -808,14 +810,14 @@ class MarketSnapshot:
             if has_observation_schema or params is None:
                 require_volatility_source(eligible_frame, "SVI")
             iv = self.vol_engine.get_svi_iv(
-                int(days),
+                float(days),
                 float(strike),
                 max_extrapolation_days=max_extrapolation_days,
             )
         elif model == "heston":
-            iv = self.vol_engine.get_heston_iv(int(days), float(strike), self.get_heston_params())
+            iv = self.vol_engine.get_heston_iv(float(days), float(strike), self.get_heston_params())
         elif model == "local_vol":
-            iv = self.vol_engine.dupire_vol(float(strike), int(days))
+            iv = self.vol_engine.dupire_vol(float(strike), float(days))
         else:
             raise ValueError(
                 f"Unsupported volatility model: {model}. "

@@ -312,11 +312,16 @@ function drawVol(rows){
       const left=Math.max(...usable.map(a=>a[0].log_moneyness)),right=Math.min(...usable.map(a=>a.at(-1).log_moneyness));
       if(left>=right){$('plot').textContent='No overlapping strikes for the fitted expiries.';return}
       const xs=Array.from({length:41},(_,i)=>left+(right-left)*i/40);
+      // Older snapshots only have point marks. Do not invent the intervening smile.
+      if(usable.some(a=>!Array.isArray(a[0].svi)||a[0].svi.length!==5||!a[0].svi.every(Number.isFinite))){
+        const pts=usable.flat();
+        plot([{type:'scatter3d',mode:'markers',x:pts.map(p=>p.log_moneyness),y:pts.map(p=>p.days),z:pts.map(p=>100*p.fit),marker:{size:3}}],'','',{scene:{xaxis:{title:'Log(K/F)'},yaxis:{title:'Days'},zaxis:{title:'Fitted IV % · points only'}}});
+        return;
+      }
       function at(a,x){
-        const j=a.findIndex(p=>p.log_moneyness>=x);
-        if(j<=0)return 100*(j===0?a[0]:a.at(-1)).fit;
-        const l=a[j-1],r=a[j];
-        return 100*(l.fit+(x-l.log_moneyness)*(r.fit-l.fit)/(r.log_moneyness-l.log_moneyness));
+        const [level,b,rho,m,sigma]=a[0].svi,u=x-m;
+        const w=level+b*(rho*u+Math.hypot(u,sigma));
+        return w>0?100*Math.sqrt(w*365/a[0].days):null;
       }
       const axis=text=>({title:{text},gridcolor:'#486377'});
       plot([{type:'surface',colorscale:'Viridis',x:xs,y:usable.map(a=>a[0].days),z:usable.map(a=>xs.map(x=>at(a,x))),colorbar:{title:{text:'IV %'}}}],'','',{scene:{xaxis:axis('Log(K/F)'),yaxis:axis('Days'),zaxis:axis('IV %')},margin:{t:0,b:10,l:5,r:5}});

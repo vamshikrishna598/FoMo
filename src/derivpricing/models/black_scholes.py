@@ -56,12 +56,10 @@ class BlackScholesModel:
             + (self.rate - self.dividend_yield + 0.5 * self.vol**2) * self.time
         ) / total_vol
         d2 = d1 - total_vol
-        from statistics import NormalDist
-
-        normal = NormalDist()
-        return self.stock * math.exp(-self.dividend_yield * self.time) * normal.cdf(
+        from scipy.special import ndtr
+        return self.stock * math.exp(-self.dividend_yield * self.time) * ndtr(
             d1
-        ) - self.strike * math.exp(-self.rate * self.time) * normal.cdf(d2)
+        ) - self.strike * math.exp(-self.rate * self.time) * ndtr(d2)
 
     def BSM_put(self):
         total_vol = self.vol * math.sqrt(self.time)
@@ -71,12 +69,10 @@ class BlackScholesModel:
         ) / total_vol
         d2 = d1 - total_vol
 
-        from statistics import NormalDist
-
-        normal = NormalDist()
-        return self.strike * math.exp(-self.rate * self.time) * normal.cdf(
+        from scipy.special import ndtr
+        return self.strike * math.exp(-self.rate * self.time) * ndtr(
             -d2
-        ) - self.stock * math.exp(-self.dividend_yield * self.time) * normal.cdf(-d1)
+        ) - self.stock * math.exp(-self.dividend_yield * self.time) * ndtr(-d1)
 
     def BSM_put_call_parity(self):
         return (

@@ -90,12 +90,15 @@ def calibrate(rows):
     engine.vols_df = pd.DataFrame(rows)
     try:
         engine.calibrate_svi()
+        params = {p.days: [float(p.a), float(p.b), float(p.rho), float(p.m), float(p.sigma)]
+                  for p in engine.svi_params.itertuples()}
         for x in rows:
             if x["days"] in engine.svi_failures:
                 continue
             v = engine.get_svi_iv(x["days"], x["strike"])
             if v is not None and isfinite(v) and 0.02 <= v <= 2:
                 x["fit"] = float(v)
+                x["svi"] = params[x["days"]]
     except Exception:
         logbook.warning("Incomplete SVI fit. Observations remain available.", exc_info=True)
 

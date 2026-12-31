@@ -78,28 +78,34 @@ def validate_heston_quantlib(
             spot, strike, days, rate, dividend_yield
         )
         today = ql.Date(2, 1, 2025)
-        ql.Settings.instance().evaluationDate = today
-        dc = ql.Actual365Fixed()
-        maturity = today + ql.Period(int(round(days)), ql.Days)
-        qflat = ql.FlatForward(today, dividend_yield, dc)
-        rflat = ql.FlatForward(today, rate, dc)
-        process = ql.HestonProcess(
-            ql.YieldTermStructureHandle(rflat),
-            ql.YieldTermStructureHandle(qflat),
-            ql.QuoteHandle(ql.SimpleQuote(spot)),
-            parameters["v0"],
-            parameters["kappa"],
-            parameters["theta"],
-            parameters["xi"],
-            parameters["rho"],
-        )
-        model = ql.HestonModel(process)
-        option = ql.VanillaOption(
-            ql.PlainVanillaPayoff(ql.Option.Call, strike),
-            ql.EuropeanExercise(maturity),
-        )
-        option.setPricingEngine(ql.AnalyticHestonEngine(model))
-        reference = float(option.NPV())
+        if days <= 0 or not float(days).is_integer():
+            raise ValueError("QuantLib date benchmark requires positive whole days")
+        previous = ql.Settings.instance().evaluationDate
+        try:
+            ql.Settings.instance().evaluationDate = today
+            dc = ql.Actual365Fixed()
+            maturity = today + ql.Period(int(days), ql.Days)
+            qflat = ql.FlatForward(today, dividend_yield, dc)
+            rflat = ql.FlatForward(today, rate, dc)
+            process = ql.HestonProcess(
+                ql.YieldTermStructureHandle(rflat),
+                ql.YieldTermStructureHandle(qflat),
+                ql.QuoteHandle(ql.SimpleQuote(spot)),
+                parameters["v0"],
+                parameters["kappa"],
+                parameters["theta"],
+                parameters["xi"],
+                parameters["rho"],
+            )
+            model = ql.HestonModel(process)
+            option = ql.VanillaOption(
+                ql.PlainVanillaPayoff(ql.Option.Call, strike),
+                ql.EuropeanExercise(maturity),
+            )
+            option.setPricingEngine(ql.AnalyticHestonEngine(model))
+            reference = float(option.NPV())
+        finally:
+            ql.Settings.instance().evaluationDate = previous
     return ValidationResult.from_values(
         instrument="european_call",
         model="heston",

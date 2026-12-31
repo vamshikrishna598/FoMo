@@ -280,7 +280,7 @@ class SVIParameters:
 
     @property
     def minimum_variance(self) -> float:
-        return float(self.a - self.b * self.sigma * np.sqrt(1 - self.rho**2))
+        return float(self.a + self.b * self.sigma * np.sqrt(1 - self.rho**2))
 
 
 SVIParams = SVIParameters
@@ -378,7 +378,7 @@ def forward_delta(
     if np.any(strikes <= 0) or np.any(vols <= 0):
         raise ValueError("strike and volatility must be positive")
     d1 = (np.log(fwd / strikes) + 0.5 * vols * vols * time) / (vols * np.sqrt(time))
-    result = ndtr(d1) if kind == "call" else ndtr(d1) - 1.0
+    result = ndtr(d1) if kind == "call" else -ndtr(-d1)
     return float(result) if np.ndim(result) == 0 else np.asarray(result, dtype=float)
 
 
@@ -405,9 +405,10 @@ def forward_delta_to_strike(
     else:
         if np.any((deltas <= -1) | (deltas >= 0)):
             raise ValueError("put forward delta must lie strictly between -1 and 0")
-        probability = 1.0 + deltas
+        probability = -deltas
     total_vol = vols * np.sqrt(time)
-    result = fwd * np.exp(-ndtri(probability) * total_vol + 0.5 * total_vol * total_vol)
+    quantile = (-1 if kind == "call" else 1) * ndtri(probability)
+    result = fwd * np.exp(quantile * total_vol + 0.5 * total_vol * total_vol)
     return float(result) if np.ndim(result) == 0 else np.asarray(result, dtype=float)
 
 
@@ -711,12 +712,13 @@ def validate_call_price_grid(
     lower = np.maximum(discount * (fwd - k), 0.0)
     upper = discount * fwd
     first = np.diff(c) / np.diff(k)
-    second = np.gradient(first, k[:-1])
+    second = 2 * np.diff(first) / (k[2:] - k[:-2])
     checks = {
         "finite": bool(np.all(np.isfinite(c))),
         "price_bounds": bool(np.all((c >= lower - tol) & (c <= upper + tol))),
         "monotone_nonincreasing": bool(np.all(first <= tol)),
-        "convex": bool(np.all(second >= -tol / max(np.ptp(k), 1.0))),
+        "vertical": bool(np.all(first >= -discount - tol)),
+        "convex": bool(np.all(np.diff(first) >= -tol)),
         "minimum_price_slope": float(np.min(first)),
         "maximum_price_slope": float(np.max(first)),
         "minimum_curvature": float(np.min(second)),
@@ -726,6 +728,7 @@ def validate_call_price_grid(
         checks["finite"]
         and checks["price_bounds"]
         and checks["monotone_nonincreasing"]
+        and checks["vertical"]
         and checks["convex"]
     )
     return checks
@@ -745,38 +748,26 @@ def risk_neutral_density_from_svi(
     validate: bool = True,
     tolerance: float = 1e-10,
 ) -> _FloatArray:
-    """Apply Breeden--Litzenberger to SVI call prices on a strike grid.
+    """Analytic Breeden–Litzenberger density for raw SVI, including both endpoints."""
+    strikes = _finite("strikes", strikes)
+    if (strikes.ndim != 1 or strikes.size < 5 or np.any(strikes <= 0)
+            or np.any(np.diff(strikes) <= 0)):
+        raise ValueError("strikes must be a positive increasing grid with at least five points")
+    f = _positive_scalar("forward", forward)
+    _positive_scalar("expiry", expiry)
+    if not np.isfinite(risk_free_rate) or not np.isfinite(tolerance) or tolerance < 0:
+        raise ValueError("Invalid rate or tolerance")
+    from .svi_guard import denominator
 
-    The density is undiscounted and the returned array has the same shape as
-    the input strike grid.  Edge derivatives use second-order differences;
-    use a sufficiently wide, fine grid near tails of interest.
-    """
-
-    k = _finite("strikes", strikes)
-    if k.ndim != 1 or k.size < 5 or np.any(np.diff(k) <= 0):
-        raise ValueError("strikes must be a strictly increasing grid with at least five points")
-    time = _positive_scalar("expiry", expiry)
-    rate = float(risk_free_rate)
-    if not np.isfinite(rate):
-        raise ValueError("risk_free_rate must be finite")
-    calls = np.asarray(
-        svi_call_prices(
-            k,
-            forward,
-            time,
-            _coerce_svi_parameters(parameters, b, rho, m, sigma),
-            risk_free_rate=rate,
-        )
-    )
-    return risk_neutral_density_from_call_prices(
-        k,
-        calls,
-        expiry=time,
-        forward=forward,
-        risk_free_rate=rate,
-        validate=validate,
-        tolerance=tolerance,
-    )
+    params = _coerce_svi_parameters(parameters, b, rho, m, sigma)
+    x = np.log(strikes / f)
+    w = svi_total_variance(x, params)
+    g = denominator(params.values, x)
+    d2 = -x / np.sqrt(w) - np.sqrt(w) / 2
+    density = g * np.exp(-0.5*d2**2) / (strikes*np.sqrt(2*np.pi*w))
+    if validate and (not np.isfinite(density).all() or np.any(g < -tolerance)):
+        raise ValueError("SVI implies a negative or nonfinite density")
+    return density
 
 
 def risk_neutral_density_from_call_prices(
@@ -895,7 +886,7 @@ def validate_svi_surface_calendar(
     tol = float(tolerance)
     if times.ndim != 1 or grid.ndim != 1 or len(smiles) != times.size:
         raise ValueError("expiries, parameters and one-dimensional moneyness must align")
-    if times.size < 2 or grid.size < 1 or np.any(np.diff(times) <= 0):
+    if times.size < 2 or np.any(times <= 0) or grid.size < 1 or np.any(np.diff(times) <= 0):
         raise ValueError("expiries must be strictly increasing and contain at least two values")
     if not np.isfinite(tol) or tol < 0:
         raise ValueError("tolerance must be finite and nonnegative")

@@ -202,7 +202,7 @@ class volEngine:
             )
             return model.BSM_call() if option_type == "call" else model.BSM_put()
 
-        price_tolerance = max(1e-12, abs(mkt_price) * 1e-14)
+        price_tolerance = min(1e-12, mkt_price * 1e-10) + mkt_price * 1e-14
         # Start at peak vega. At the forward, use a positive initial guess.
         log_fk = log(forward / strike)
         vol = sqrt(2 * abs(log_fk) / t) if log_fk else 0.30
@@ -305,7 +305,7 @@ class volEngine:
             np.sqrt(2.0 * np.abs(forward_log) / T),
             0.30,
         )
-        tolerance = np.maximum(1e-12, np.abs(target) * 1e-14)
+        tolerance = np.minimum(1e-12, target * 1e-10) + target * 1e-14
 
         def price_and_vega(current):
             width = current * np.sqrt(T)
@@ -313,7 +313,7 @@ class volEngine:
             d2 = d1 - width
             call = discounted_asset * ndtr(d1) - discounted_strike * ndtr(d2)
             price = np.where(
-                is_call, call, call - discounted_asset + discounted_strike
+                is_call, call, discounted_strike * ndtr(-d2) - discounted_asset * ndtr(-d1)
             )
             vega = discounted_asset * norm.pdf(d1) * np.sqrt(T)
             return price, vega
@@ -1187,6 +1187,16 @@ class volEngine:
             if forward_variance < 0:
                 raise ValueError("Negative forward variance in terminal SVI smiles.")
 
+            from .svi_guard import safe_extension
+
+            if not safe_extension(
+                tuple(terminal.iloc[0][["a", "b", "rho", "m", "sigma"]]),
+                tuple(terminal.iloc[1][["a", "b", "rho", "m", "sigma"]]),
+                limits["min"].max(), limits["max"].min(),
+                (days_to_expiry - d2) / (d2 - d1),
+            ):
+                raise ValueError("Unsafe SVI extrapolation: check calendar and butterfly risk.")
+
             total_variance = w2 + forward_variance * (days_to_expiry - d2)
             if not isfinite(total_variance) or total_variance <= 0:
                 raise ValueError("Extrapolated total variance must be positive and finite.")
@@ -1216,6 +1226,8 @@ class volEngine:
         x = k - p.m
         w = p.a + p.b * (p.rho*x + np.hypot(x, p.sigma))
 
+        if not np.isfinite(w).all() or (w <= 0).any() or (np.diff(w) < -1e-12).any():
+            raise ValueError("Invalid SVI variance or calendar ordering.")
         # 5. Interpolate total variance and return IV
         return float(np.sqrt(np.interp(days_to_expiry, p.days, w) * 365 / days_to_expiry))
 

@@ -15,7 +15,7 @@ def independent_linear_total_variance(
     quote_volatilities: np.ndarray,
     quote_forwards: np.ndarray,
 ) -> float:
-    """Interpolate piecewise linearly in strike and then total variance."""
+    """Interpolate piecewise linearly in log-forward moneyness and then total variance."""
     days = np.asarray(quote_days, dtype=float)
     strikes = np.asarray(quote_strikes, dtype=float)
     vols = np.asarray(quote_volatilities, dtype=float)
@@ -27,10 +27,11 @@ def independent_linear_total_variance(
     unique_days = np.unique(days)
     if len(unique_days) < 2 or unique_days.min() > day or unique_days.max() < day:
         raise ValueError("target day is outside the quoted maturity range")
-    smile_variance = []
-    forward_curve = np.log(
-        [float(forwards[days == expiry][0]) for expiry in unique_days]
+    unique_days = np.unique(
+        [unique_days[unique_days <= day][-1], unique_days[unique_days >= day][0]]
     )
+    smile_variance = []
+    forward_curve = np.log([float(forwards[days == expiry][0]) for expiry in unique_days])
     target_forward = float(np.exp(np.interp(day, unique_days, forward_curve)))
     for expiry in unique_days:
         mask = days == expiry
@@ -38,10 +39,10 @@ def independent_linear_total_variance(
         source_k = np.log(strikes[mask][order] / float(forwards[mask][0]))
         source_w = (vols[mask][order] ** 2) * expiry / 365.0
         target_k = np.log(strike / target_forward)
-        if target_k < source_k[0] or target_k > source_k[-1]:
+        if target_k < source_k[0] - 1e-12 or target_k > source_k[-1] + 1e-12:
             raise ValueError("target strike is outside a quoted smile")
         smile_variance.append(float(np.interp(target_k, source_k, source_w)))
-    if len(np.unique(unique_days)) == 2 and not (smile_variance[1] >= smile_variance[0] - 1e-12):
+    if len(unique_days) == 2 and not (smile_variance[1] >= smile_variance[0] - 1e-12):
         raise ValueError("quoted total variance decreases with maturity")
     variance = float(np.interp(day, unique_days, smile_variance))
     return float(np.sqrt(variance * 365.0 / day))

@@ -1,5 +1,7 @@
 """Bounds for the Dupire denominator of linearly interpolated raw SVI."""
 
+from functools import lru_cache
+
 import numpy as np
 
 MARGIN = 0.01
@@ -58,3 +60,18 @@ def safe_interval(p, low, high, previous=None, short=False):
         mid = (a+b)/2
         lo, hi = np.r_[a, mid], np.r_[mid, b]
     return False
+
+@lru_cache(maxsize=256)
+def safe_extension(first, last, low, high, fraction):
+    """Screen the whole requested extrapolated slice, including narrow SVI vertices."""
+    nodes = [np.linspace(low, high, 1025)]
+    for _, _, _, m, sigma in (first, last):
+        offsets = sigma * np.geomspace(.01, 1000, 80)
+        nodes.append(np.clip(np.r_[m, m-offsets, m+offsets], low, high))
+    k = np.unique(np.concatenate(nodes))
+    left, right = derivatives(first, k), derivatives(last, k)
+    w, slope, curvature = right + fraction * (right - left)
+    if np.any(right[0] < left[0] - 1e-12) or np.any(w <= 0):
+        return False
+    g = (1-k*slope/(2*w))**2 - slope**2/4*(1/w+.25) + curvature/2
+    return bool(np.all(np.isfinite(g) & (g >= 0)))
