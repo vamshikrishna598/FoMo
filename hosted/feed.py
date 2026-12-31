@@ -141,6 +141,11 @@ def market(symbol: str, diagnostic: bool = False):
     value = dict(
         book, warnings=warnings, refresh_failed=failed, comparisons=data.get("comparisons", {})
     )
+    if "expiry_review" not in value:
+        from .expiry_review import archived
+        report = archived(book)
+        if report is not None:
+            value["expiry_review"] = report
     if diagnostic:
         value = dict(
             symbol=symbol,

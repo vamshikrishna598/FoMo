@@ -374,6 +374,10 @@ class EuropeanOption:
                 # Full truncation changes the diffusion/drift inputs, not the
                 # simulated variance state used in the next Euler proposal.
                 v = proposal
+            # The independent event multiplier commutes with terminal diffusion.
+            if params.get("event_variance") and self.days >= params["event_day"]:
+                jump = params["event_variance"]
+                x += sqrt(jump)*rng.standard_normal(paths) - 0.5*jump
 
         if rate is None:
             raise ValueError("A risk-free rate is required to discount dynamic simulations.")

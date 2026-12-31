@@ -287,6 +287,22 @@ async function priceTicket(){
     if(id===serial)ticketQuote(params,p.price);
   }catch(e){if(id===serial)fail(e)}
 }
+function expiryReview(r){
+  if(!r?.models)return '<section><h2>Expiry validation</h2><small>No whole-expiry check in this snapshot.</small></section>';
+  const names=['SVI','SVI event','Heston','Heston regularized','Heston event'];
+  const lines=names.filter(name=>name in r.models||name+'_error' in r).map(name=>{
+    const m=r.models[name];
+    if(!m)return [name,'—','—','—','Unavailable'];
+    return [name,Number(m.priced)+' / '+Number(r.eligible),
+      Number(m.inside)+' / '+Number(m.priced)+' ('+fmt(100*m.inside/m.priced,1)+'%)',
+      fmt(m.rmse,3),m.bounds?.length?'Parameter limit':m.priced<r.eligible?'Partial coverage':'Full coverage'];
+  });
+  const note='All strikes at this expiry were withheld. OTM bid/ask midpoints, not trades. Heston event and regularized fits use weak parameter priors.'+
+    (r.estimate?' Event scenario uses <a href="https://www.simianx.ai/stories/magnificent-7-earnings-dates-results-tracker" target="_blank" rel="noopener noreferrer">estimated earnings</a> on '+escapeHtml(r.estimate)+' after close. Unconfirmed.':' No event applied.');
+  return table('Withheld expiry · '+escapeHtml(r.expiry),
+    ['Model','Priced / eligible','Inside spread','IV RMSE (vol pts)','Coverage / warning'],
+    lines.length?lines:[['Unavailable','—','—','—','Insufficient support']],note);
+}
 function drawVol(rows){
   clearPlot();
   const days=[...new Set(rows.map(q=>q.days))],slice=d=>rows.filter(q=>q.days===d);
@@ -300,6 +316,7 @@ function drawVol(rows){
     const rmse=Math.sqrt(fitted.reduce((a,x)=>a+(100*(x.iv_mid-x.fit))**2,0)/fitted.length);
     results.innerHTML=metrics([['Spot',usd(book.spot),book.symbol],['Expiries',days.length,'Listed options'],['Observed IVs',rows.length,'OTM calls and puts'],['SVI fit RMSE',fitted.length?fmt(rmse,3):'—','In-sample · vol points']]);
     const label='DoltHub · '+book.asof+' · USD · European-equivalent IVs from out-of-the-money bid/ask midpoints. Rates are Treasury proxies.';
+    if(volTab===0||volTab===2)results.innerHTML+=expiryReview(book.expiry_review);
     if(volTab===0){
       results.innerHTML+=table('Option chain · '+q[0].expiry,['Strike','Side','Bid','Ask','Mid','IV','SVI'],q.map(x=>[usd(x.strike),x.option_type,premium(x.bid),premium(x.ask),premium(x.premium),percent(x.iv_mid),percent(x.fit)]),label);
       return;

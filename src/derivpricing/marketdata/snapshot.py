@@ -744,18 +744,23 @@ class MarketSnapshot:
         model="svi",
         option_type=None,
         max_extrapolation_days: float = 30,
+        *,
+        event_day=None,
     ):
         """Get IV using market, linear smile, SVI, Heston or local-vol lookup."""
         model = model.lower()
         max_extrapolation_days = float(max_extrapolation_days)
         if not isfinite(max_extrapolation_days) or max_extrapolation_days < 0:
             raise ValueError("max_extrapolation_days must be finite and nonnegative")
+        if event_day is not None and (model != "svi" or not isfinite(event_day) or event_day <= 0):
+            raise ValueError("event_day requires SVI and a positive finite event time")
         key = (
             float(strike),
             float(days),
             model,
             option_type,
             max_extrapolation_days,
+            event_day,
         )
         if key in self._iv_cache:
             return self._iv_cache[key]
@@ -813,6 +818,7 @@ class MarketSnapshot:
                 float(days),
                 float(strike),
                 max_extrapolation_days=max_extrapolation_days,
+                **({"event_day": event_day} if event_day is not None else {}),
             )
         elif model == "heston":
             iv = self.vol_engine.get_heston_iv(float(days), float(strike), self.get_heston_params())
@@ -835,7 +841,7 @@ class MarketSnapshot:
         return iv
 
     def get_local_vol(self, stock, days):
-        return float(self.vol_engine.dupire_vol(float(stock), int(days)))
+        return float(self.vol_engine.dupire_vol(float(stock), float(days)))
 
     def get_heston_params(self):
         if self._heston_cache is None:
@@ -845,6 +851,7 @@ class MarketSnapshot:
 
     def calibrate_heston(self, **kwargs):
         result = self.vol_engine.calibrate_heston(**kwargs)
+        self._iv_cache.clear()
         self._heston_cache = result
         self._heston_snapshot = self.vols_df
         return result
@@ -854,6 +861,7 @@ class MarketSnapshot:
 
         started = perf_counter()
         result = self.vol_engine.calibrate_svi()
+        self._iv_cache.clear()
         self.calibration_runtime_ms = (
             perf_counter() - started
         ) * 1000.0
@@ -870,7 +878,7 @@ class MarketSnapshot:
         return result
 
     def dupire_vol(self, stock, days):
-        return self.vol_engine.dupire_vol(float(stock), int(days))
+        return self.vol_engine.dupire_vol(float(stock), float(days))
 
     def historical_correlation(self, other_markets, lookback=252):
         return self.estimate_historical_correlation(other_markets, lookback=lookback)

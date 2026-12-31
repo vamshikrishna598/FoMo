@@ -55,7 +55,15 @@ class HestonModel:
     xi: float      # Volatility of variance (vol of vol)
     rho: float     # Correlation of stock and variance shocks
 
+    event_day: float | None = None
+    event_variance: float = 0.0
+
     def __post_init__(self):
+        if self.event_day is not None and (not isfinite(self.event_day) or self.event_day <= 0):
+            raise ValueError("Invalid event time")
+        if (not isfinite(self.event_variance) or self.event_variance < 0
+                or (self.event_variance and self.event_day is None)):
+            raise ValueError("Invalid event variance")
         if not all(map(isfinite, (self.v0, self.kappa, self.theta, self.xi, self.rho))):
             raise ValueError("Heston parameters must be finite.")
         if min(self.v0, self.kappa, self.theta) <= 0 or self.xi < 0 or abs(self.rho) > 1:
@@ -65,9 +73,11 @@ class HestonModel:
         """Characteristic function of log(S_T / F_T), with T in years."""
         kappa, theta, xi = self.kappa, self.theta, self.xi
         p = u * (u + 1j)
+        # One independent mean-one lognormal multiplier at the announcement.
+        jump = self.event_variance if self.event_day is not None and T >= self.event_day/365 else 0.
         if xi == 0:  # Deterministic variance, useful for a Black-Scholes test.
             w = theta*T + (self.v0 - theta) * (-np.expm1(-kappa*T)) / kappa
-            return np.exp(-0.5 * p * w)
+            return np.exp(-0.5 * p * (w + jump))
 
         beta = kappa - self.rho * xi * 1j * u
         d = np.sqrt(beta**2 + xi**2 * p)
@@ -80,7 +90,7 @@ class HestonModel:
 
         C = kappa * theta * (b*T - 2*log_ratio) / xi**2
         D = b * decay / (xi**2 * (1 - g + g*decay))
-        return np.exp(C + D*self.v0)
+        return np.exp(C + D*self.v0 - 0.5*p*jump)
 
     def call(self, spot, strike, days, rate, dividend_yield=0.0):
         """Price one European call per share using Lewis Fourier integration."""
@@ -1139,6 +1149,8 @@ class volEngine:
         days_to_expiry,
         strike,
         max_extrapolation_days: float = 30,
+        *,
+        event_day=None,
     ):
         """Interpolate SVI variance, with controlled flat-forward extrapolation."""
         self._ensure_svi()
@@ -1157,6 +1169,9 @@ class volEngine:
             return None
 
         if days_to_expiry > d.max():
+            if event_day is not None and (not isfinite(event_day) or event_day <= 0
+                    or event_day > d.nlargest(2).min() and event_day <= days_to_expiry):
+                raise ValueError("Cannot extrapolate an event interval")
             if len(p) < 2:
                 return None
 
@@ -1228,6 +1243,17 @@ class volEngine:
 
         if not np.isfinite(w).all() or (w <= 0).any() or (np.diff(w) < -1e-12).any():
             raise ValueError("Invalid SVI variance or calendar ordering.")
+        if event_day is not None:
+            from .expiry import variance_weight
+
+            if not isfinite(event_day) or event_day <= 0:
+                raise ValueError("Invalid event time")
+            if d1 < event_day <= d2:
+                if limits["min"].max() > 0 or limits["max"].min() < 0:
+                    raise ValueError("Event clock requires ATM coverage in both smiles")
+                atm = p.a + p.b * (np.hypot(p.m, p.sigma) - p.rho*p.m)
+                weight = variance_weight(d1, d2, days_to_expiry, *atm, event_day=event_day)
+                return sqrt(((1-weight)*w.iloc[0] + weight*w.iloc[1])*365/days_to_expiry)
         # 5. Interpolate total variance and return IV
         return float(np.sqrt(np.interp(days_to_expiry, p.days, w) * 365 / days_to_expiry))
 
@@ -1512,13 +1538,17 @@ class volEngine:
         min_days=7,
         max_spread=0.50,
         holdout_day=None,
+        event_day=None,
+        regularization=0.0,
     ):
         """Fit one parameter set across expiries. max_spread is (ask-bid)/mid.
 
         Pass start as a parameter dict to try another seed. Run again after
         refreshing quotes. Set holdout_day to exclude one expiry from the fit
         and the automatic SVI seed, then score it separately. The diagnostics
-        describe this fit's snapshot only.
+        describe this fit's snapshot only. Optional event_day is ACT/365 days
+        from the close, including a fraction for after-close news. A positive
+        regularization adds weak parameter priors in vol points.
         """
         names = ("v0", "kappa", "theta", "xi", "rho")
         bounds = ([1e-5, 0.01, 1e-5, 0.0001, -0.999], [2., 50., 2., 5., 0.999])
@@ -1551,6 +1581,15 @@ class volEngine:
         if train.sum() < 6 or n_days < 2:
             raise ValueError("Need at least six valid quotes over multiple expiries.")
 
+        if not isfinite(regularization) or regularization < 0:
+            raise ValueError("Invalid regularization")
+        if event_day is not None:
+            maturities = df.days[train]
+            if not (maturities.min() < event_day <= maturities.max() and n_days >= 3):
+                raise ValueError("Need three training tenors bracketing the event")
+            names += ("event_variance",)
+            bounds[0].append(0.)
+            bounds[1].append(1.)
         spot = float(self.spot)
         T = df.days.to_numpy(float) / 365
         dk = df.strike.to_numpy(float) * np.exp(-df.rate_cc.to_numpy(float) * T)
@@ -1574,14 +1613,24 @@ class volEngine:
             return min(xi_max, np.sqrt(2 * kappa * theta) * (1 - 1e-10))
 
         def unpack(p):
-            v0, kappa, theta, xi, rho = p
+            v0, kappa, theta, xi, rho = p[:5]
             if enforce_feller:
                 xi = xi_min + xi * (cap(kappa, theta) - xi_min)
-            return HestonModel(v0, kappa, theta, xi, rho)
+            jump = p[5] if event_day is not None else 0.
+            return HestonModel(v0, kappa, theta, xi, rho, event_day, jump)
 
         def residuals(params):
             price = _heston_prices(unpack(params), *fit_inputs)
             return 100 * scale * (_heston_ivs(price, *fit_inputs) - market)
+
+        def objective(params):
+            errors = residuals(params)
+            if not regularization:
+                return errors
+            m = unpack(params)
+            # Dampen weakly identified directions in short, sparse chains.
+            prior = [log(m.kappa/2), log(m.theta/m.v0), m.xi, m.rho]
+            return np.r_[errors, regularization * np.array(prior)]
 
         seed = start
         if seed is None:
@@ -1591,11 +1640,13 @@ class volEngine:
                 source.vols_df = self.vols_df[self.vols_df.days != holdout_day].copy()
                 source.svi_params = None
             seed = source.heston_initial_guess()
+        if event_day is not None:
+            seed = {"event_variance": 0.0025, **seed}
         x0 = np.clip([seed[n] for n in names], *bounds)
         if enforce_feller:
             x0[3] = np.clip((x0[3] - xi_min) / (cap(x0[1], x0[2]) - xi_min), 0, 1)
             bounds[0][3], bounds[1][3] = 0., 1.
-        fit = least_squares(residuals, x0, bounds=bounds, method="trf",
+        fit = least_squares(objective, x0, bounds=bounds, method="trf",
                             x_scale="jac", diff_step=1e-5, max_nfev=200)
         if not fit.success:
             raise RuntimeError(fit.message)
@@ -1626,18 +1677,23 @@ class volEngine:
             "iv_rmse_pts": rmse(df.error_vol_pts[train]),
             "inside_pct": float(100 * df.inside[train].mean()),
             "weighted_rmse_before": float(np.linalg.norm(residuals(x0))/np.sqrt(n_days)),
-            "weighted_rmse_after": float(np.linalg.norm(fit.fun)/np.sqrt(n_days)),
+            "weighted_rmse_after": float(np.linalg.norm(fit.fun[:train.sum()])/np.sqrt(n_days)),
             "feller_margin": float(margin), "feller_ok": bool(margin >= 0),
             "at_bound": [n for n, hit in zip(names, at_limit) if hit],
         }
         if holdout_day is not None:
             checks["holdout_iv_rmse_pts"] = rmse(df.error_vol_pts[~train])
             checks["holdout_inside_pct"] = float(100*df.inside[~train].mean())
+        checks["regularization"] = regularization
+        if event_day is not None:
+            checks.update(event_day=float(event_day), event_variance=float(model.event_variance))
         self.heston_summary = summary
         self.heston_checks = checks
         self.heston_fit = df
         self._heston_snapshot = self.vols_df
         self.heston_params = {n: float(getattr(model, n)) for n in names}
+        if event_day is not None:
+            self.heston_params["event_day"] = float(event_day)
         return self.heston_params.copy()
 
     def compare_heston(self, **kwargs):

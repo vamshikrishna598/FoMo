@@ -87,10 +87,11 @@ def validate_heston_quantlib(
             maturity = today + ql.Period(int(days), ql.Days)
             qflat = ql.FlatForward(today, dividend_yield, dc)
             rflat = ql.FlatForward(today, rate, dc)
+            underlying = ql.SimpleQuote(spot)
             process = ql.HestonProcess(
                 ql.YieldTermStructureHandle(rflat),
                 ql.YieldTermStructureHandle(qflat),
-                ql.QuoteHandle(ql.SimpleQuote(spot)),
+                ql.QuoteHandle(underlying),
                 parameters["v0"],
                 parameters["kappa"],
                 parameters["theta"],
@@ -104,6 +105,14 @@ def validate_heston_quantlib(
             )
             option.setPricingEngine(ql.AnalyticHestonEngine(model))
             reference = float(option.NPV())
+            if parameters.get("event_variance") and days >= parameters["event_day"]:
+                # Independently integrate conditional vanilla prices over the event.
+                jump = parameters["event_variance"]
+                nodes, weights = np.polynomial.hermite.hermgauss(48)
+                reference = 0.
+                for z, weight in zip(nodes, weights):
+                    underlying.setValue(spot * exp(np.sqrt(2*jump)*z - jump/2))
+                    reference += float(weight*option.NPV()/np.sqrt(np.pi))
         finally:
             ql.Settings.instance().evaluationDate = previous
     return ValidationResult.from_values(
@@ -173,6 +182,11 @@ def validate_heston_mc_cf(
                     + parameters["xi"] * np.sqrt(positive * dt) * variance_shock,
                     0.0,
                 )
+        if parameters.get("event_variance") and days >= parameters["event_day"]:
+            jump = parameters["event_variance"]
+            z = np.sqrt(jump)*rng.standard_normal(half)
+            spot_plus *= np.exp(z - jump/2)
+            spot_minus *= np.exp(-z - jump/2)
         pairs = 0.5 * (
             np.maximum(spot_plus - strike, 0.0)
             + np.maximum(spot_minus - strike, 0.0)

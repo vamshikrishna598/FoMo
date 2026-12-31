@@ -1,0 +1,460 @@
+{
+  "156f4d271b629111fac1ba5c3c0f36108f12abe8e1b06794b9d60bf107bfc7e0": {
+    "asof": "2026-12-28",
+    "days": 39,
+    "eligible": 13,
+    "expiry": "2027-02-05",
+    "models": {
+      "Heston": {
+        "bounds": [],
+        "inside": 12,
+        "priced": 13,
+        "rmse": 0.8366216763582014
+      },
+      "Heston regularized": {
+        "bounds": [],
+        "inside": 11,
+        "priced": 13,
+        "rmse": 0.8937430587106125
+      },
+      "SVI": {
+        "inside": 10,
+        "priced": 11,
+        "rmse": 0.6639625934865352
+      }
+    },
+    "symbol": "NVDA"
+  },
+  "1b2d831cb3573630fa54562d01039745b29f9572a653a17b4c09c9e5d1156c66": {
+    "asof": "2026-12-28",
+    "days": 39,
+    "eligible": 21,
+    "estimate": "2027-01-27",
+    "expiry": "2027-02-05",
+    "models": {
+      "Heston": {
+        "bounds": [
+          "theta"
+        ],
+        "inside": 0,
+        "priced": 21,
+        "rmse": 4.562069965103362
+      },
+      "Heston event": {
+        "bounds": [],
+        "inside": 2,
+        "priced": 21,
+        "rmse": 2.227068102010141
+      },
+      "SVI": {
+        "inside": 0,
+        "priced": 16,
+        "rmse": 3.5171009538228573
+      },
+      "SVI event": {
+        "inside": 9,
+        "priced": 16,
+        "rmse": 1.329737018494271
+      }
+    },
+    "source": "https://www.simianx.ai/stories/magnificent-7-earnings-dates-results-tracker",
+    "symbol": "MSFT"
+  },
+  "381c2a35c75d536e731ee102be5ab12d46adbbdb569ebc78c2ba8ea740badaae": {
+    "asof": "2026-12-29",
+    "days": 38,
+    "eligible": 17,
+    "estimate": "2027-02-04",
+    "expiry": "2027-02-05",
+    "models": {
+      "Heston": {
+        "bounds": [
+          "theta"
+        ],
+        "inside": 0,
+        "priced": 17,
+        "rmse": 4.290937979515453
+      },
+      "Heston event": {
+        "bounds": [],
+        "inside": 15,
+        "priced": 17,
+        "rmse": 1.0867902810554193
+      },
+      "SVI": {
+        "inside": 1,
+        "priced": 15,
+        "rmse": 3.9318778284311184
+      },
+      "SVI event": {
+        "inside": 1,
+        "priced": 15,
+        "rmse": 2.533671888126523
+      }
+    },
+    "source": "https://www.simianx.ai/stories/magnificent-7-earnings-dates-results-tracker",
+    "symbol": "AMZN"
+  },
+  "403c01e7ceb454b0c919f4586f6fb19f1d47d59d7d933f43fa7964601b7269e1": {
+    "asof": "2026-12-29",
+    "days": 38,
+    "eligible": 21,
+    "expiry": "2027-02-05",
+    "models": {
+      "Heston": {
+        "bounds": [
+          "xi"
+        ],
+        "inside": 0,
+        "priced": 21,
+        "rmse": 1.3543732273094178
+      },
+      "Heston regularized": {
+        "bounds": [],
+        "inside": 0,
+        "priced": 21,
+        "rmse": 1.4231074129658816
+      },
+      "SVI": {
+        "inside": 1,
+        "priced": 19,
+        "rmse": 0.2300577379596355
+      }
+    },
+    "symbol": "SPY"
+  },
+  "5088345fecff74c1634681a1ca7c8c2a04cb4cb9ce78389d52f8df828f335970": {
+    "asof": "2026-12-29",
+    "days": 38,
+    "eligible": 23,
+    "estimate": "2027-01-27",
+    "expiry": "2027-02-05",
+    "models": {
+      "Heston": {
+        "bounds": [
+          "kappa",
+          "xi"
+        ],
+        "inside": 14,
+        "priced": 23,
+        "rmse": 1.0908345614729078
+      },
+      "Heston event": {
+        "bounds": [],
+        "inside": 23,
+        "priced": 23,
+        "rmse": 0.5102579387137479
+      },
+      "SVI": {
+        "inside": 21,
+        "priced": 21,
+        "rmse": 0.36087373181023646
+      },
+      "SVI event": {
+        "inside": 21,
+        "priced": 21,
+        "rmse": 0.36087373181023646
+      }
+    },
+    "source": "https://www.simianx.ai/stories/magnificent-7-earnings-dates-results-tracker",
+    "symbol": "TSLA"
+  },
+  "554d15e561f8dd689d7af56e2714c1bb3c7b854791297232272d0d2346f9e729": {
+    "asof": "2026-12-28",
+    "days": 39,
+    "eligible": 18,
+    "estimate": "2027-02-04",
+    "expiry": "2027-02-05",
+    "models": {
+      "Heston": {
+        "bounds": [
+          "theta"
+        ],
+        "inside": 0,
+        "priced": 18,
+        "rmse": 4.3820296036016835
+      },
+      "Heston event": {
+        "bounds": [],
+        "inside": 7,
+        "priced": 18,
+        "rmse": 1.664975090595206
+      },
+      "SVI": {
+        "inside": 0,
+        "priced": 15,
+        "rmse": 3.295744070389192
+      },
+      "SVI event": {
+        "inside": 1,
+        "priced": 15,
+        "rmse": 1.8531576475034142
+      }
+    },
+    "source": "https://www.simianx.ai/stories/magnificent-7-earnings-dates-results-tracker",
+    "symbol": "AMZN"
+  },
+  "56bd82774d9d77319878f1600c9252d210864e3280f238161b2e71738b747d87": {
+    "asof": "2026-12-29",
+    "days": 38,
+    "eligible": 24,
+    "estimate": "2027-01-27",
+    "expiry": "2027-02-05",
+    "models": {
+      "Heston": {
+        "bounds": [
+          "v0",
+          "xi"
+        ],
+        "inside": 12,
+        "priced": 24,
+        "rmse": 1.8532848789470633
+      },
+      "Heston event": {
+        "bounds": [],
+        "inside": 18,
+        "priced": 24,
+        "rmse": 1.1679058741663468
+      },
+      "SVI": {
+        "inside": 20,
+        "priced": 21,
+        "rmse": 0.9362268203286835
+      },
+      "SVI event": {
+        "inside": 20,
+        "priced": 21,
+        "rmse": 0.9362268203286835
+      }
+    },
+    "source": "https://www.simianx.ai/stories/magnificent-7-earnings-dates-results-tracker",
+    "symbol": "META"
+  },
+  "7c8ba2f86582d3fada058dd9ccf72fb346ece7020cfe0278a6e16f5141ac22dc": {
+    "asof": "2026-12-28",
+    "days": 39,
+    "eligible": 24,
+    "estimate": "2027-01-27",
+    "expiry": "2027-02-05",
+    "models": {
+      "Heston": {
+        "bounds": [
+          "theta"
+        ],
+        "inside": 0,
+        "priced": 24,
+        "rmse": 5.453613212220883
+      },
+      "Heston event": {
+        "bounds": [],
+        "inside": 0,
+        "priced": 24,
+        "rmse": 3.43678535310758
+      },
+      "SVI": {
+        "inside": 0,
+        "priced": 21,
+        "rmse": 4.274741952381431
+      },
+      "SVI event": {
+        "inside": 21,
+        "priced": 21,
+        "rmse": 0.6605172297512104
+      }
+    },
+    "source": "https://www.simianx.ai/stories/magnificent-7-earnings-dates-results-tracker",
+    "symbol": "META"
+  },
+  "83a61f2b08ba94b0048b1f7c6ff77404cb5720e7783d82b49df8166a392baebe": {
+    "asof": "2026-12-28",
+    "days": 39,
+    "eligible": 14,
+    "estimate": "2027-01-28",
+    "expiry": "2027-02-05",
+    "models": {
+      "Heston": {
+        "bounds": [
+          "theta"
+        ],
+        "inside": 3,
+        "priced": 14,
+        "rmse": 2.3335423294445863
+      },
+      "Heston event": {
+        "bounds": [],
+        "inside": 11,
+        "priced": 14,
+        "rmse": 0.8219199444800088
+      },
+      "SVI": {
+        "inside": 3,
+        "priced": 13,
+        "rmse": 1.6843251861958426
+      },
+      "SVI event": {
+        "inside": 3,
+        "priced": 13,
+        "rmse": 1.7117747041815594
+      }
+    },
+    "source": "https://www.simianx.ai/stories/magnificent-7-earnings-dates-results-tracker",
+    "symbol": "AAPL"
+  },
+  "85108af82cb7e246cbeda6d4c3e223b39db4efb37b8b24dd6ed64e8996e51724": {
+    "asof": "2026-12-29",
+    "days": 38,
+    "eligible": 22,
+    "estimate": "2027-01-27",
+    "expiry": "2027-02-05",
+    "models": {
+      "Heston": {
+        "bounds": [
+          "v0"
+        ],
+        "inside": 8,
+        "priced": 22,
+        "rmse": 1.2730317626304701
+      },
+      "Heston event": {
+        "bounds": [],
+        "inside": 22,
+        "priced": 22,
+        "rmse": 0.4718719387186366
+      },
+      "SVI": {
+        "inside": 21,
+        "priced": 21,
+        "rmse": 0.30769090465253157
+      },
+      "SVI event": {
+        "inside": 21,
+        "priced": 21,
+        "rmse": 0.30769090465253157
+      }
+    },
+    "source": "https://www.simianx.ai/stories/magnificent-7-earnings-dates-results-tracker",
+    "symbol": "MSFT"
+  },
+  "8a9444f08f63b90119c51a5e0161ebaeec3d55844ad0c0629f5acfc7153ac191": {
+    "asof": "2026-12-29",
+    "days": 38,
+    "eligible": 16,
+    "estimate": "2027-01-28",
+    "expiry": "2027-02-05",
+    "models": {
+      "Heston": {
+        "bounds": [],
+        "inside": 1,
+        "priced": 16,
+        "rmse": 1.896379241685479
+      },
+      "Heston event": {
+        "bounds": [],
+        "inside": 1,
+        "priced": 16,
+        "rmse": 2.0236887433429005
+      },
+      "SVI": {
+        "inside": 1,
+        "priced": 14,
+        "rmse": 1.851730199998484
+      },
+      "SVI event": {
+        "inside": 1,
+        "priced": 14,
+        "rmse": 1.851730199998484
+      }
+    },
+    "source": "https://www.simianx.ai/stories/magnificent-7-earnings-dates-results-tracker",
+    "symbol": "AAPL"
+  },
+  "94218024c0125c77832376017f329117d5ad35fb1e1257956d295929e5bd28b1": {
+    "asof": "2026-12-28",
+    "days": 39,
+    "eligible": 21,
+    "expiry": "2027-02-05",
+    "models": {
+      "Heston": {
+        "bounds": [
+          "xi"
+        ],
+        "inside": 1,
+        "priced": 21,
+        "rmse": 1.595926659418695
+      },
+      "Heston regularized": {
+        "bounds": [
+          "xi"
+        ],
+        "inside": 1,
+        "priced": 21,
+        "rmse": 1.614127057807634
+      },
+      "SVI": {
+        "inside": 5,
+        "priced": 18,
+        "rmse": 0.2212741248293286
+      }
+    },
+    "symbol": "SPY"
+  },
+  "9e6ed40babc671504b94482c275c8209a1cf22c324bd08ccccc5184d53264309": {
+    "asof": "2026-12-28",
+    "days": 39,
+    "eligible": 23,
+    "estimate": "2027-01-27",
+    "expiry": "2027-02-05",
+    "models": {
+      "Heston": {
+        "bounds": [],
+        "inside": 3,
+        "priced": 23,
+        "rmse": 2.9221756319171184
+      },
+      "Heston event": {
+        "bounds": [],
+        "inside": 22,
+        "priced": 23,
+        "rmse": 1.0682956572010853
+      },
+      "SVI": {
+        "inside": 0,
+        "priced": 21,
+        "rmse": 2.695280989458892
+      },
+      "SVI event": {
+        "inside": 18,
+        "priced": 21,
+        "rmse": 1.1546491757882371
+      }
+    },
+    "source": "https://www.simianx.ai/stories/magnificent-7-earnings-dates-results-tracker",
+    "symbol": "TSLA"
+  },
+  "e1daceee19f489747a34d6371b5808b8d044f11ccd9d68fdaa49360b3bcbae1c": {
+    "asof": "2026-12-29",
+    "days": 38,
+    "eligible": 14,
+    "expiry": "2027-02-05",
+    "models": {
+      "Heston": {
+        "bounds": [],
+        "inside": 13,
+        "priced": 14,
+        "rmse": 0.5906880074037357
+      },
+      "Heston regularized": {
+        "bounds": [],
+        "inside": 12,
+        "priced": 14,
+        "rmse": 0.7263679601397313
+      },
+      "SVI": {
+        "inside": 12,
+        "priced": 12,
+        "rmse": 0.48745854317000786
+      }
+    },
+    "symbol": "NVDA"
+  }
+}
