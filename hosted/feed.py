@@ -146,6 +146,9 @@ def market(symbol: str, diagnostic: bool = False):
         report = archived(book)
         if report is not None:
             value["expiry_review"] = report
+    from .priority import NAMES, history
+    if symbol in NAMES:
+        value["priority_history"] = history(book)
     if diagnostic:
         value = dict(
             symbol=symbol,

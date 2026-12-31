@@ -287,6 +287,23 @@ async function priceTicket(){
     if(id===serial)ticketQuote(params,p.price);
   }catch(e){if(id===serial)fail(e)}
 }
+function priorityReview(book){
+  const rows=(book.priority_history||[]).filter(r=>r.before&&r.after);
+  if(!rows.length)return '';
+  const lines=rows.slice().reverse().map(r=>{
+    const x=r.after,b=r.before;
+    const method=book.symbol==='SPY'?(r.local?'American · spline':'American · SVI'):
+      r.uncertain?'Uncertain date · SVI':r.estimated_dates.length?'Event scenario':'SVI';
+    return [escapeHtml(r.asof),escapeHtml(r.expiry),method,Number(x.priced)+' / '+Number(r.eligible),
+      Number(b.inside)+' → '+Number(x.inside),Number(x.under5)+' / '+Number(x.priced),
+      fmt(b.median,2)+'% → '+fmt(x.median,2)+'%'];
+  });
+  const note='Earlier model → candidate on the same strikes. Absolute errors versus bid/ask midpoints. The entire test expiry is excluded from calibration. '+
+    (book.symbol==='SPY'?'American exercise with estimated cash dividends on ex-dates. Local fits must pass calendar and butterfly screens.':
+    'Earnings dates are estimates. A test expiry between candidate dates uses ordinary interpolation.');
+  return table('Expiry validation · '+rows.length+' sessions',
+    ['As of','Held out','Method','Priced / eligible','Inside spread','Below 5%','Median error'],lines,note);
+}
 function expiryReview(r){
   if(!r?.models)return '<section><h2>Expiry validation</h2><small>No whole-expiry check in this snapshot.</small></section>';
   const names=['SVI','SVI event','Heston','Heston regularized','Heston event'];
@@ -316,7 +333,7 @@ function drawVol(rows){
     const rmse=Math.sqrt(fitted.reduce((a,x)=>a+(100*(x.iv_mid-x.fit))**2,0)/fitted.length);
     results.innerHTML=metrics([['Spot',usd(book.spot),book.symbol],['Expiries',days.length,'Listed options'],['Observed IVs',rows.length,'OTM calls and puts'],['SVI fit RMSE',fitted.length?fmt(rmse,3):'—','In-sample · vol points']]);
     const label='DoltHub · '+book.asof+' · USD · European-equivalent IVs from out-of-the-money bid/ask midpoints. Rates are Treasury proxies.';
-    if(volTab===0||volTab===2)results.innerHTML+=expiryReview(book.expiry_review);
+    if(volTab===0||volTab===2)results.innerHTML+=expiryReview(book.expiry_review)+priorityReview(book);
     if(volTab===0){
       results.innerHTML+=table('Option chain · '+q[0].expiry,['Strike','Side','Bid','Ask','Mid','IV','SVI'],q.map(x=>[usd(x.strike),x.option_type,premium(x.bid),premium(x.ask),premium(x.premium),percent(x.iv_mid),percent(x.fit)]),label);
       return;

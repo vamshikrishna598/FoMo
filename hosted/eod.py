@@ -165,9 +165,11 @@ def publish(path, target, *, external=True):
     data["comparisons"]=generate(data,external=external,prior=prior)
     if external:
         from .expiry_review import attach
+        from .priority import update as update_history
         for book in data["books"].values():
             if not book.get("expiry_review"):
                 attach(book)
+            update_history(book,(prior or {}).get("books",{}).get(book["symbol"]))
         from .traded import update
         update(data,prior)
         from .vanilla_replay import publish as publish_fills
