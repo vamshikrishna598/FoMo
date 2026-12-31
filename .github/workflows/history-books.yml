@@ -1,0 +1,28 @@
+name: EOD historical validation inputs
+on:
+  push:
+    branches: [validation/p0-history]
+    paths: ['benchmarks/history_books.py', '.github/workflows/history-books.yml']
+permissions:
+  contents: read
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      OPENBLAS_NUM_THREADS: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install . exchange-calendars
+      - run: python -m benchmarks.history_books 2026-12-18 13
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: validation-books
+          path: history/*.json
+          retention-days: 7
