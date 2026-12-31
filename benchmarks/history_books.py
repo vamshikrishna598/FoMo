@@ -45,11 +45,7 @@ def backfill(end, sessions, output):
         if rates.empty or (day - rates.index[-1].date()).days > 7:
             raise ValueError("Missing rate")
         with ThreadPoolExecutor(3) as pool:
-            books = dict(
-                zip(
-                    ("SPY", "AMZN", "AAPL"), pool.map(collect, ("SPY", "AMZN", "AAPL")), strict=True
-                )
-            )
+            books = dict(zip(("AMZN", "AAPL"), pool.map(collect, ("AMZN", "AAPL")), strict=True))
         books = {s: b for s, b in books.items() if b}
         data = dict(date=str(day), credit=CREDIT, books=books)
         (output / f"{day}.json").write_text(json.dumps(data, allow_nan=False))
