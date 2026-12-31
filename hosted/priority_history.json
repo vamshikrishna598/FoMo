@@ -1,5 +1,502 @@
 [
   {
+    "asof": "2026-11-23",
+    "symbol": "AAPL",
+    "expiry": "2026-12-31",
+    "eligible": 13,
+    "before": {
+      "priced": 13,
+      "inside": 10,
+      "under5": 8,
+      "both": 8,
+      "median": 4.024134335550323,
+      "abs_pct_sum": 74.30822024452344,
+      "premium_mae": 0.24845211292519284
+    },
+    "after": {
+      "priced": 13,
+      "inside": 10,
+      "under5": 8,
+      "both": 8,
+      "median": 4.024134335550323,
+      "abs_pct_sum": 74.30822024452344,
+      "premium_mae": 0.24845211292519284
+    },
+    "estimated_dates": [],
+    "cash": [],
+    "uncertain": false,
+    "local": false,
+    "key": "489e96c989db03c7d59128461d94157f848d31e2099e9a75225a5c6b1c13d120"
+  },
+  {
+    "asof": "2026-11-24",
+    "symbol": "AAPL",
+    "expiry": "2026-12-31",
+    "eligible": 15,
+    "before": {
+      "priced": 14,
+      "inside": 8,
+      "under5": 10,
+      "both": 8,
+      "median": 3.2505610461117955,
+      "abs_pct_sum": 65.34053619217434,
+      "premium_mae": 0.14597295324018886
+    },
+    "after": {
+      "priced": 14,
+      "inside": 8,
+      "under5": 10,
+      "both": 8,
+      "median": 3.2505610461117955,
+      "abs_pct_sum": 65.34053619217434,
+      "premium_mae": 0.14597295324018886
+    },
+    "estimated_dates": [],
+    "cash": [],
+    "uncertain": false,
+    "local": false,
+    "key": "43a2cfaee4ccdd5fe3cc4526069863ccca338b28fe51a51dd4612d83823e3a66"
+  },
+  {
+    "asof": "2026-11-25",
+    "symbol": "AAPL",
+    "expiry": "2027-01-08",
+    "eligible": 6,
+    "before": {
+      "priced": 6,
+      "inside": 6,
+      "under5": 3,
+      "both": 3,
+      "median": 5.320021283794848,
+      "abs_pct_sum": 30.452714447385652,
+      "premium_mae": 0.38334998398701564
+    },
+    "after": {
+      "priced": 6,
+      "inside": 6,
+      "under5": 3,
+      "both": 3,
+      "median": 5.320021283794848,
+      "abs_pct_sum": 30.452714447385652,
+      "premium_mae": 0.38334998398701564
+    },
+    "estimated_dates": [],
+    "cash": [],
+    "uncertain": false,
+    "local": false,
+    "key": "ad0a558d56c8ff80e2597693eb80aa004677917ca685d2925385e0d67cebba41"
+  },
+  {
+    "asof": "2026-11-27",
+    "symbol": "AAPL",
+    "expiry": "2027-01-08",
+    "eligible": 13,
+    "before": {
+      "priced": 13,
+      "inside": 13,
+      "under5": 10,
+      "both": 10,
+      "median": 3.370138404828396,
+      "abs_pct_sum": 42.762477956848706,
+      "premium_mae": 0.1255374960061585
+    },
+    "after": {
+      "priced": 13,
+      "inside": 13,
+      "under5": 10,
+      "both": 10,
+      "median": 3.370138404828396,
+      "abs_pct_sum": 42.762477956848706,
+      "premium_mae": 0.1255374960061585
+    },
+    "estimated_dates": [],
+    "cash": [],
+    "uncertain": false,
+    "local": false,
+    "key": "a67078fdf181ec3504d194fe79cc47c7da1c88903d099fcd749e4a653105346b"
+  },
+  {
+    "asof": "2026-11-30",
+    "symbol": "AAPL",
+    "expiry": "2027-01-08",
+    "eligible": 12,
+    "before": {
+      "priced": 12,
+      "inside": 11,
+      "under5": 6,
+      "both": 6,
+      "median": 5.718411293423955,
+      "abs_pct_sum": 90.9996008432332,
+      "premium_mae": 0.2538353772313192
+    },
+    "after": {
+      "priced": 12,
+      "inside": 11,
+      "under5": 6,
+      "both": 6,
+      "median": 5.718411293423955,
+      "abs_pct_sum": 90.9996008432332,
+      "premium_mae": 0.2538353772313192
+    },
+    "estimated_dates": [],
+    "cash": [],
+    "uncertain": false,
+    "local": false,
+    "key": "e2d8d28350e912022b0e5dbd058b10a8ef112e270612c57d6eab131466b1ad47"
+  },
+  {
+    "asof": "2026-12-01",
+    "symbol": "AAPL",
+    "expiry": "2026-12-31",
+    "eligible": 17,
+    "before": {
+      "priced": 5,
+      "inside": 5,
+      "under5": 5,
+      "both": 5,
+      "median": 1.5307651112824974,
+      "abs_pct_sum": 7.694694809035248,
+      "premium_mae": 0.07400108648179629
+    },
+    "after": {
+      "priced": 5,
+      "inside": 5,
+      "under5": 5,
+      "both": 5,
+      "median": 1.5307651112824974,
+      "abs_pct_sum": 7.694694809035248,
+      "premium_mae": 0.07400108648179629
+    },
+    "estimated_dates": [
+      "2027-01-28",
+      "2027-02-04"
+    ],
+    "cash": [],
+    "uncertain": false,
+    "local": false,
+    "key": "6c97c934bd56075e858bd206cad1d3f95ec0706cd5a814e885d4b553b3265e3d"
+  },
+  {
+    "asof": "2026-12-03",
+    "symbol": "AAPL",
+    "expiry": "2027-01-15",
+    "eligible": 19,
+    "before": {
+      "priced": 11,
+      "inside": 10,
+      "under5": 10,
+      "both": 10,
+      "median": 1.0887611244934579,
+      "abs_pct_sum": 20.733734432680034,
+      "premium_mae": 0.05827282299134861
+    },
+    "after": {
+      "priced": 11,
+      "inside": 10,
+      "under5": 10,
+      "both": 10,
+      "median": 1.0887611244934579,
+      "abs_pct_sum": 20.733734432680034,
+      "premium_mae": 0.05827282299134861
+    },
+    "estimated_dates": [
+      "2027-01-28",
+      "2027-02-04"
+    ],
+    "cash": [],
+    "uncertain": false,
+    "local": false,
+    "key": "99aa697480c2470a49d200aaa7c7550e7d7d2ecc5c9d669a0fdd30a6a5d37e13"
+  },
+  {
+    "asof": "2026-12-04",
+    "symbol": "AAPL",
+    "expiry": "2027-01-15",
+    "eligible": 20,
+    "before": {
+      "priced": 9,
+      "inside": 4,
+      "under5": 8,
+      "both": 4,
+      "median": 2.6877621836088275,
+      "abs_pct_sum": 23.662619586527175,
+      "premium_mae": 0.14094690380622776
+    },
+    "after": {
+      "priced": 9,
+      "inside": 4,
+      "under5": 8,
+      "both": 4,
+      "median": 2.6877621836088275,
+      "abs_pct_sum": 23.662619586527175,
+      "premium_mae": 0.14094690380622776
+    },
+    "estimated_dates": [
+      "2027-01-28",
+      "2027-02-04"
+    ],
+    "cash": [],
+    "uncertain": false,
+    "local": false,
+    "key": "84695b59fb24de674f196f5603d431e030ea707f145f584313e787d38fcee8b0"
+  },
+  {
+    "asof": "2026-12-07",
+    "symbol": "AAPL",
+    "expiry": "2027-01-15",
+    "eligible": 21,
+    "before": {
+      "priced": 13,
+      "inside": 11,
+      "under5": 12,
+      "both": 10,
+      "median": 1.5199093386870612,
+      "abs_pct_sum": 23.83510521032957,
+      "premium_mae": 0.07269777700187817
+    },
+    "after": {
+      "priced": 13,
+      "inside": 11,
+      "under5": 12,
+      "both": 10,
+      "median": 1.5199093386870612,
+      "abs_pct_sum": 23.83510521032957,
+      "premium_mae": 0.07269777700187817
+    },
+    "estimated_dates": [
+      "2027-01-28",
+      "2027-02-04"
+    ],
+    "cash": [],
+    "uncertain": false,
+    "local": false,
+    "key": "d3830db80489b32bd15b2512742f11c656bb71345e0cab9eee0ab18a54234c27"
+  },
+  {
+    "asof": "2026-12-10",
+    "symbol": "AAPL",
+    "expiry": "2027-01-08",
+    "eligible": 13,
+    "before": {
+      "priced": 11,
+      "inside": 10,
+      "under5": 10,
+      "both": 10,
+      "median": 0.47641200091689617,
+      "abs_pct_sum": 19.9271622021204,
+      "premium_mae": 0.06954615391276105
+    },
+    "after": {
+      "priced": 11,
+      "inside": 10,
+      "under5": 10,
+      "both": 10,
+      "median": 0.47641200091689617,
+      "abs_pct_sum": 19.9271622021204,
+      "premium_mae": 0.06954615391276105
+    },
+    "estimated_dates": [
+      "2027-01-28",
+      "2027-02-04"
+    ],
+    "cash": [],
+    "uncertain": false,
+    "local": false,
+    "key": "cb7f0059c25e3499ac28c77ce2001fba4f58f86bbe756c5822d9dff19de6fffe"
+  },
+  {
+    "asof": "2026-12-11",
+    "symbol": "AAPL",
+    "expiry": "2027-01-22",
+    "eligible": 14,
+    "before": {
+      "priced": 11,
+      "inside": 0,
+      "under5": 0,
+      "both": 0,
+      "median": 13.128849029415546,
+      "abs_pct_sum": 165.50556027741433,
+      "premium_mae": 0.7394857579510773
+    },
+    "after": {
+      "priced": 11,
+      "inside": 9,
+      "under5": 7,
+      "both": 7,
+      "median": 3.1722789032961383,
+      "abs_pct_sum": 42.17150003562268,
+      "premium_mae": 0.190310496395602
+    },
+    "estimated_dates": [
+      "2027-01-28",
+      "2027-02-04"
+    ],
+    "cash": [],
+    "uncertain": false,
+    "local": false,
+    "key": "b3cd43a258b6c363184a83c6430672762c2d0389d8d01295a70365a4ffba34f0"
+  },
+  {
+    "asof": "2026-12-14",
+    "symbol": "AAPL",
+    "expiry": "2027-01-22",
+    "eligible": 13,
+    "before": {
+      "priced": 12,
+      "inside": 4,
+      "under5": 1,
+      "both": 1,
+      "median": 10.006589539905992,
+      "abs_pct_sum": 136.08365625144415,
+      "premium_mae": 0.455711729132749
+    },
+    "after": {
+      "priced": 12,
+      "inside": 10,
+      "under5": 9,
+      "both": 9,
+      "median": 4.13608215718084,
+      "abs_pct_sum": 55.267651812586536,
+      "premium_mae": 0.1773010870921212
+    },
+    "estimated_dates": [
+      "2027-01-28",
+      "2027-02-04"
+    ],
+    "cash": [],
+    "uncertain": false,
+    "local": false,
+    "key": "53647671faad1a349c383e7b5f3f68961b01229a5d5d4afdd2fc11224d7f6d3c"
+  },
+  {
+    "asof": "2026-12-15",
+    "symbol": "AAPL",
+    "expiry": "2027-01-29",
+    "eligible": 17,
+    "before": {
+      "priced": 17,
+      "inside": 16,
+      "under5": 11,
+      "both": 11,
+      "median": 4.241960114353423,
+      "abs_pct_sum": 68.08260368736264,
+      "premium_mae": 0.18964192860403226
+    },
+    "after": {
+      "priced": 17,
+      "inside": 16,
+      "under5": 11,
+      "both": 11,
+      "median": 4.241960114353423,
+      "abs_pct_sum": 68.08260368736264,
+      "premium_mae": 0.18964192860403226
+    },
+    "estimated_dates": [
+      "2027-01-28",
+      "2027-02-04"
+    ],
+    "cash": [],
+    "uncertain": true,
+    "local": false,
+    "key": "f8a46eed3a34caa5cadc9a78dc28c6870e375f98cb7b41e95551c41b776857c7"
+  },
+  {
+    "asof": "2026-12-16",
+    "symbol": "AAPL",
+    "expiry": "2027-01-29",
+    "eligible": 14,
+    "before": {
+      "priced": 14,
+      "inside": 14,
+      "under5": 11,
+      "both": 11,
+      "median": 2.2331880605974326,
+      "abs_pct_sum": 42.991942482931115,
+      "premium_mae": 0.10706349650413667
+    },
+    "after": {
+      "priced": 14,
+      "inside": 14,
+      "under5": 11,
+      "both": 11,
+      "median": 2.2331880605974326,
+      "abs_pct_sum": 42.991942482931115,
+      "premium_mae": 0.10706349650413667
+    },
+    "estimated_dates": [
+      "2027-01-28",
+      "2027-02-04"
+    ],
+    "cash": [],
+    "uncertain": true,
+    "local": false,
+    "key": "c8bba0cda5d323406cbfb679aff1dd863ec0af27c6d52c67a56c690870b8b405"
+  },
+  {
+    "asof": "2026-12-17",
+    "symbol": "AAPL",
+    "expiry": "2027-01-29",
+    "eligible": 16,
+    "before": {
+      "priced": 16,
+      "inside": 12,
+      "under5": 8,
+      "both": 8,
+      "median": 5.319900453917309,
+      "abs_pct_sum": 96.71662608348598,
+      "premium_mae": 0.1984144421315881
+    },
+    "after": {
+      "priced": 16,
+      "inside": 12,
+      "under5": 8,
+      "both": 8,
+      "median": 5.319900453917309,
+      "abs_pct_sum": 96.71662608348598,
+      "premium_mae": 0.1984144421315881
+    },
+    "estimated_dates": [
+      "2027-01-28",
+      "2027-02-04"
+    ],
+    "cash": [],
+    "uncertain": true,
+    "local": false,
+    "key": "55528e9cde2d758700e4922b8fe275009c953efbd3a3bac75ea8862f6534adca"
+  },
+  {
+    "asof": "2026-12-18",
+    "symbol": "AAPL",
+    "expiry": "2027-01-29",
+    "eligible": 13,
+    "before": {
+      "priced": 13,
+      "inside": 13,
+      "under5": 9,
+      "both": 9,
+      "median": 4.676087027411873,
+      "abs_pct_sum": 65.19724552439601,
+      "premium_mae": 0.17316537784492247
+    },
+    "after": {
+      "priced": 13,
+      "inside": 13,
+      "under5": 9,
+      "both": 9,
+      "median": 4.676087027411873,
+      "abs_pct_sum": 65.19724552439601,
+      "premium_mae": 0.17316537784492247
+    },
+    "estimated_dates": [
+      "2027-01-28",
+      "2027-02-04"
+    ],
+    "cash": [],
+    "uncertain": true,
+    "local": false,
+    "key": "b60d1c5f6aa5687ed47a4b3b955e4f8063a91414fee0db888497598867508cb4"
+  },
+  {
     "asof": "2026-12-21",
     "symbol": "AAPL",
     "expiry": "2027-01-29",
@@ -8,6 +505,7 @@
       "priced": 14,
       "inside": 6,
       "under5": 6,
+      "both": 5,
       "median": 6.090738026829381,
       "abs_pct_sum": 102.50577267897859,
       "premium_mae": 0.1724211130882774
@@ -16,6 +514,7 @@
       "priced": 14,
       "inside": 6,
       "under5": 6,
+      "both": 5,
       "median": 6.090738026829381,
       "abs_pct_sum": 102.50577267897859,
       "premium_mae": 0.1724211130882774
@@ -38,6 +537,7 @@
       "priced": 13,
       "inside": 12,
       "under5": 6,
+      "both": 6,
       "median": 5.00375102948503,
       "abs_pct_sum": 61.99814193096607,
       "premium_mae": 0.22266731377141402
@@ -46,6 +546,7 @@
       "priced": 13,
       "inside": 12,
       "under5": 6,
+      "both": 6,
       "median": 5.00375102948503,
       "abs_pct_sum": 61.99814193096607,
       "premium_mae": 0.22266731377141402
@@ -68,6 +569,7 @@
       "priced": 12,
       "inside": 7,
       "under5": 9,
+      "both": 6,
       "median": 3.894284692986485,
       "abs_pct_sum": 56.51223574141292,
       "premium_mae": 0.20147800187958387
@@ -76,6 +578,7 @@
       "priced": 12,
       "inside": 7,
       "under5": 9,
+      "both": 6,
       "median": 3.894284692986485,
       "abs_pct_sum": 56.51223574141292,
       "premium_mae": 0.20147800187958387
@@ -98,6 +601,7 @@
       "priced": 13,
       "inside": 12,
       "under5": 13,
+      "both": 12,
       "median": 1.7180828894060471,
       "abs_pct_sum": 27.866520844843123,
       "premium_mae": 0.11104940968224707
@@ -106,6 +610,7 @@
       "priced": 13,
       "inside": 12,
       "under5": 13,
+      "both": 12,
       "median": 1.7180828894060471,
       "abs_pct_sum": 27.866520844843123,
       "premium_mae": 0.11104940968224707
@@ -128,6 +633,7 @@
       "priced": 13,
       "inside": 3,
       "under5": 1,
+      "both": 1,
       "median": 9.895114882429262,
       "abs_pct_sum": 181.38051924472714,
       "premium_mae": 0.5206696272526243
@@ -136,6 +642,7 @@
       "priced": 13,
       "inside": 7,
       "under5": 7,
+      "both": 6,
       "median": 4.696867961846699,
       "abs_pct_sum": 105.85717354780225,
       "premium_mae": 0.28900077400192903
@@ -158,17 +665,19 @@
       "priced": 14,
       "inside": 1,
       "under5": 0,
+      "both": 0,
       "median": 13.212153493873505,
       "abs_pct_sum": 202.2072216270361,
       "premium_mae": 0.6060308711514235
     },
     "after": {
       "priced": 14,
-      "inside": 3,
-      "under5": 2,
-      "median": 7.023404314886767,
-      "abs_pct_sum": 108.01741239841513,
-      "premium_mae": 0.34686631452309674
+      "inside": 14,
+      "under5": 12,
+      "both": 12,
+      "median": 1.981625053781761,
+      "abs_pct_sum": 36.00616515098467,
+      "premium_mae": 0.10260153868930692
     },
     "estimated_dates": [
       "2027-01-28",
@@ -188,17 +697,19 @@
       "priced": 12,
       "inside": 3,
       "under5": 0,
+      "both": 0,
       "median": 11.891856755504062,
       "abs_pct_sum": 149.67609876752329,
       "premium_mae": 0.7188062709332472
     },
     "after": {
       "priced": 12,
-      "inside": 9,
-      "under5": 3,
-      "median": 7.288607283902545,
-      "abs_pct_sum": 88.19782418733766,
-      "premium_mae": 0.446792625890845
+      "inside": 11,
+      "under5": 10,
+      "both": 10,
+      "median": 2.686107526317751,
+      "abs_pct_sum": 36.177240577110666,
+      "premium_mae": 0.20850482426162306
     },
     "estimated_dates": [
       "2027-01-28",
@@ -210,6 +721,567 @@
     "key": "e8c76d5b838809360ef4db70dc2d11ec0e2637b4c0bd3fd95d655d3227861bc4"
   },
   {
+    "asof": "2026-11-23",
+    "symbol": "AMZN",
+    "expiry": "2026-12-31",
+    "eligible": 17,
+    "before": {
+      "priced": 17,
+      "inside": 13,
+      "under5": 8,
+      "both": 8,
+      "median": 6.206794653413498,
+      "abs_pct_sum": 104.27094288576546,
+      "premium_mae": 0.22123330172956054
+    },
+    "after": {
+      "priced": 17,
+      "inside": 13,
+      "under5": 8,
+      "both": 8,
+      "median": 6.206794653413498,
+      "abs_pct_sum": 104.27094288576546,
+      "premium_mae": 0.22123330172956054
+    },
+    "estimated_dates": [],
+    "cash": [],
+    "uncertain": false,
+    "local": false,
+    "key": "41c33b680846876db11c32c870ca9af3299363940ee1f2916b3d00e45055cd4e"
+  },
+  {
+    "asof": "2026-11-24",
+    "symbol": "AMZN",
+    "expiry": "2026-12-31",
+    "eligible": 18,
+    "before": {
+      "priced": 17,
+      "inside": 14,
+      "under5": 12,
+      "both": 12,
+      "median": 3.544808633648968,
+      "abs_pct_sum": 67.7950404131444,
+      "premium_mae": 0.10268438634351927
+    },
+    "after": {
+      "priced": 17,
+      "inside": 14,
+      "under5": 12,
+      "both": 12,
+      "median": 3.544808633648968,
+      "abs_pct_sum": 67.7950404131444,
+      "premium_mae": 0.10268438634351927
+    },
+    "estimated_dates": [],
+    "cash": [],
+    "uncertain": false,
+    "local": false,
+    "key": "687aae8125d119fcff84f03db5e9715c6be028fbb19aba89f8dd6d2641815d14"
+  },
+  {
+    "asof": "2026-11-25",
+    "symbol": "AMZN",
+    "expiry": "2027-01-08",
+    "eligible": 9,
+    "before": {
+      "priced": 9,
+      "inside": 9,
+      "under5": 8,
+      "both": 8,
+      "median": 2.162435105192168,
+      "abs_pct_sum": 25.41924585413304,
+      "premium_mae": 0.22381638148229724
+    },
+    "after": {
+      "priced": 9,
+      "inside": 9,
+      "under5": 8,
+      "both": 8,
+      "median": 2.162435105192168,
+      "abs_pct_sum": 25.41924585413304,
+      "premium_mae": 0.22381638148229724
+    },
+    "estimated_dates": [],
+    "cash": [],
+    "uncertain": false,
+    "local": false,
+    "key": "d6edb0284de7a3252a779f8ecb90aac1335fa22f92a98a1277d85ebf1baeba62"
+  },
+  {
+    "asof": "2026-11-27",
+    "symbol": "AMZN",
+    "expiry": "2027-01-08",
+    "eligible": 19,
+    "before": {
+      "priced": 17,
+      "inside": 17,
+      "under5": 15,
+      "both": 15,
+      "median": 3.013476432372003,
+      "abs_pct_sum": 53.8679805972504,
+      "premium_mae": 0.13498858392616708
+    },
+    "after": {
+      "priced": 17,
+      "inside": 17,
+      "under5": 15,
+      "both": 15,
+      "median": 3.013476432372003,
+      "abs_pct_sum": 53.8679805972504,
+      "premium_mae": 0.13498858392616708
+    },
+    "estimated_dates": [],
+    "cash": [],
+    "uncertain": false,
+    "local": false,
+    "key": "b53a10cc2cbc59c31a15b7d9795b035d78f37eeb8c5c34323fefe993065f5179"
+  },
+  {
+    "asof": "2026-11-30",
+    "symbol": "AMZN",
+    "expiry": "2027-01-08",
+    "eligible": 13,
+    "before": {
+      "priced": 13,
+      "inside": 13,
+      "under5": 7,
+      "both": 7,
+      "median": 3.7167739612094834,
+      "abs_pct_sum": 64.41328517516841,
+      "premium_mae": 0.24306231453435176
+    },
+    "after": {
+      "priced": 13,
+      "inside": 13,
+      "under5": 7,
+      "both": 7,
+      "median": 3.7167739612094834,
+      "abs_pct_sum": 64.41328517516841,
+      "premium_mae": 0.24306231453435176
+    },
+    "estimated_dates": [],
+    "cash": [],
+    "uncertain": false,
+    "local": false,
+    "key": "0301b0f2a95b3a9455e229db1faec5dd4986ad8fc391481c9e46d9e8cb72c4a8"
+  },
+  {
+    "asof": "2026-12-01",
+    "symbol": "AMZN",
+    "expiry": "2026-12-31",
+    "eligible": 18,
+    "before": {
+      "priced": 10,
+      "inside": 8,
+      "under5": 10,
+      "both": 8,
+      "median": 1.407672469860655,
+      "abs_pct_sum": 15.164207275688804,
+      "premium_mae": 0.07324023779266535
+    },
+    "after": {
+      "priced": 10,
+      "inside": 8,
+      "under5": 10,
+      "both": 8,
+      "median": 1.407672469860655,
+      "abs_pct_sum": 15.164207275688804,
+      "premium_mae": 0.07324023779266535
+    },
+    "estimated_dates": [
+      "2027-02-04",
+      "2027-02-11"
+    ],
+    "cash": [],
+    "uncertain": false,
+    "local": false,
+    "key": "d114153d0e7ae71f2da1e77fdc65addc2548c0cecbf4ccf34e9d942cc53fe548"
+  },
+  {
+    "asof": "2026-12-03",
+    "symbol": "AMZN",
+    "expiry": "2027-01-15",
+    "eligible": 20,
+    "before": {
+      "priced": 14,
+      "inside": 10,
+      "under5": 14,
+      "both": 10,
+      "median": 0.6669517246664196,
+      "abs_pct_sum": 18.3335675971688,
+      "premium_mae": 0.045431085895297554
+    },
+    "after": {
+      "priced": 14,
+      "inside": 10,
+      "under5": 14,
+      "both": 10,
+      "median": 0.6669517246664196,
+      "abs_pct_sum": 18.3335675971688,
+      "premium_mae": 0.045431085895297554
+    },
+    "estimated_dates": [
+      "2027-02-04",
+      "2027-02-11"
+    ],
+    "cash": [],
+    "uncertain": false,
+    "local": false,
+    "key": "c9d7df48269ccb1fbede355dfc337dceccc56aafcad3100b964c53b99ab58ef6"
+  },
+  {
+    "asof": "2026-12-04",
+    "symbol": "AMZN",
+    "expiry": "2027-01-15",
+    "eligible": 19,
+    "before": {
+      "priced": 12,
+      "inside": 11,
+      "under5": 12,
+      "both": 11,
+      "median": 0.9532697497207623,
+      "abs_pct_sum": 13.056253533498921,
+      "premium_mae": 0.05808369821065029
+    },
+    "after": {
+      "priced": 12,
+      "inside": 11,
+      "under5": 12,
+      "both": 11,
+      "median": 0.9532697497207623,
+      "abs_pct_sum": 13.056253533498921,
+      "premium_mae": 0.05808369821065029
+    },
+    "estimated_dates": [
+      "2027-02-04",
+      "2027-02-11"
+    ],
+    "cash": [],
+    "uncertain": false,
+    "local": false,
+    "key": "b4f0fdb35c8cb4f8f5226a6db6eb48f2e8896cf148b784ba495e319377f440b1"
+  },
+  {
+    "asof": "2026-12-07",
+    "symbol": "AMZN",
+    "expiry": "2027-01-15",
+    "eligible": 19,
+    "before": {
+      "priced": 15,
+      "inside": 8,
+      "under5": 12,
+      "both": 8,
+      "median": 1.3069251354889018,
+      "abs_pct_sum": 39.81834399980158,
+      "premium_mae": 0.10859603505319113
+    },
+    "after": {
+      "priced": 15,
+      "inside": 8,
+      "under5": 12,
+      "both": 8,
+      "median": 1.3069251354889018,
+      "abs_pct_sum": 39.81834399980158,
+      "premium_mae": 0.10859603505319113
+    },
+    "estimated_dates": [
+      "2027-02-04",
+      "2027-02-11"
+    ],
+    "cash": [],
+    "uncertain": false,
+    "local": false,
+    "key": "002d21c76bb7f9607599f0852f4f85ee68504447718d81cd4168045378b32b2b"
+  },
+  {
+    "asof": "2026-12-08",
+    "symbol": "AMZN",
+    "expiry": "2027-01-08",
+    "eligible": 15,
+    "before": {
+      "priced": 5,
+      "inside": 5,
+      "under5": 5,
+      "both": 5,
+      "median": 0.6894419061734873,
+      "abs_pct_sum": 4.71397645555674,
+      "premium_mae": 0.056273596141077145
+    },
+    "after": {
+      "priced": 5,
+      "inside": 5,
+      "under5": 5,
+      "both": 5,
+      "median": 0.6894419061734873,
+      "abs_pct_sum": 4.71397645555674,
+      "premium_mae": 0.056273596141077145
+    },
+    "estimated_dates": [
+      "2027-02-04",
+      "2027-02-11"
+    ],
+    "cash": [],
+    "uncertain": false,
+    "local": false,
+    "key": "4b67236278eeb194b6bde975a9e4cb59a91511ba770b4b8f5034ccdcd22508a4"
+  },
+  {
+    "asof": "2026-12-09",
+    "symbol": "AMZN",
+    "expiry": "2027-01-08",
+    "eligible": 16,
+    "before": {
+      "priced": 7,
+      "inside": 7,
+      "under5": 7,
+      "both": 7,
+      "median": 2.568384919073668,
+      "abs_pct_sum": 19.825867076433664,
+      "premium_mae": 0.18572029639617696
+    },
+    "after": {
+      "priced": 7,
+      "inside": 7,
+      "under5": 7,
+      "both": 7,
+      "median": 2.568384919073668,
+      "abs_pct_sum": 19.825867076433664,
+      "premium_mae": 0.18572029639617696
+    },
+    "estimated_dates": [
+      "2027-02-04",
+      "2027-02-11"
+    ],
+    "cash": [],
+    "uncertain": false,
+    "local": false,
+    "key": "cd878f23cb195a72b30457d261fde7d43cb7189d6ec0d07fe61e1ade1625f32b"
+  },
+  {
+    "asof": "2026-12-10",
+    "symbol": "AMZN",
+    "expiry": "2027-01-08",
+    "eligible": 18,
+    "before": {
+      "priced": 13,
+      "inside": 11,
+      "under5": 11,
+      "both": 11,
+      "median": 1.2105374929918937,
+      "abs_pct_sum": 27.383602623611633,
+      "premium_mae": 0.06269772810030418
+    },
+    "after": {
+      "priced": 13,
+      "inside": 11,
+      "under5": 11,
+      "both": 11,
+      "median": 1.2105374929918937,
+      "abs_pct_sum": 27.383602623611633,
+      "premium_mae": 0.06269772810030418
+    },
+    "estimated_dates": [
+      "2027-02-04",
+      "2027-02-11"
+    ],
+    "cash": [],
+    "uncertain": false,
+    "local": false,
+    "key": "81c7b69e5dfaa8f344b1212968b6416b5d5e779de8a593f256c202faa3b569e4"
+  },
+  {
+    "asof": "2026-12-11",
+    "symbol": "AMZN",
+    "expiry": "2027-01-22",
+    "eligible": 20,
+    "before": {
+      "priced": 12,
+      "inside": 6,
+      "under5": 5,
+      "both": 3,
+      "median": 5.7644531782885675,
+      "abs_pct_sum": 65.10145010093072,
+      "premium_mae": 0.2775631904307616
+    },
+    "after": {
+      "priced": 12,
+      "inside": 6,
+      "under5": 5,
+      "both": 3,
+      "median": 5.7644531782885675,
+      "abs_pct_sum": 65.10145010093072,
+      "premium_mae": 0.2775631904307616
+    },
+    "estimated_dates": [
+      "2027-02-04",
+      "2027-02-11"
+    ],
+    "cash": [],
+    "uncertain": false,
+    "local": false,
+    "key": "501bc69690ea7678ead830e4912593337fb00be6c0d0c2e962d0c807d0137cf2"
+  },
+  {
+    "asof": "2026-12-14",
+    "symbol": "AMZN",
+    "expiry": "2027-01-22",
+    "eligible": 19,
+    "before": {
+      "priced": 14,
+      "inside": 13,
+      "under5": 8,
+      "both": 8,
+      "median": 4.702260198746546,
+      "abs_pct_sum": 63.55445505400679,
+      "premium_mae": 0.19313698425877804
+    },
+    "after": {
+      "priced": 14,
+      "inside": 13,
+      "under5": 8,
+      "both": 8,
+      "median": 4.702260198746546,
+      "abs_pct_sum": 63.55445505400679,
+      "premium_mae": 0.19313698425877804
+    },
+    "estimated_dates": [
+      "2027-02-04",
+      "2027-02-11"
+    ],
+    "cash": [],
+    "uncertain": false,
+    "local": false,
+    "key": "2bbb9a657dc30e3405a3280e19afa8155b0c6a418323716c0acf126e2260fe41"
+  },
+  {
+    "asof": "2026-12-15",
+    "symbol": "AMZN",
+    "expiry": "2027-01-29",
+    "eligible": 16,
+    "before": {
+      "priced": 16,
+      "inside": 4,
+      "under5": 0,
+      "both": 0,
+      "median": 17.62278556437346,
+      "abs_pct_sum": 303.9941168838462,
+      "premium_mae": 0.822830699521722
+    },
+    "after": {
+      "priced": 16,
+      "inside": 12,
+      "under5": 7,
+      "both": 6,
+      "median": 5.582296807320144,
+      "abs_pct_sum": 104.2448540568868,
+      "premium_mae": 0.26811855586537897
+    },
+    "estimated_dates": [
+      "2027-02-04",
+      "2027-02-11"
+    ],
+    "cash": [],
+    "uncertain": false,
+    "local": false,
+    "key": "5f08933e5ed2442d46d868b8e2acbab9e727dc1bc0f830512fabe7631006adfb"
+  },
+  {
+    "asof": "2026-12-16",
+    "symbol": "AMZN",
+    "expiry": "2027-01-29",
+    "eligible": 18,
+    "before": {
+      "priced": 16,
+      "inside": 4,
+      "under5": 1,
+      "both": 1,
+      "median": 16.001069138142803,
+      "abs_pct_sum": 280.16090285666473,
+      "premium_mae": 0.7655605298819396
+    },
+    "after": {
+      "priced": 16,
+      "inside": 14,
+      "under5": 9,
+      "both": 9,
+      "median": 4.848777677019664,
+      "abs_pct_sum": 94.48877863256095,
+      "premium_mae": 0.24540129927053533
+    },
+    "estimated_dates": [
+      "2027-02-04",
+      "2027-02-11"
+    ],
+    "cash": [],
+    "uncertain": false,
+    "local": false,
+    "key": "6da83cf372f7519dac0ff8713cc47edb594c0c1e7b31cf77ad51b3f714b677b9"
+  },
+  {
+    "asof": "2026-12-17",
+    "symbol": "AMZN",
+    "expiry": "2027-01-29",
+    "eligible": 19,
+    "before": {
+      "priced": 18,
+      "inside": 0,
+      "under5": 0,
+      "both": 0,
+      "median": 20.490776148005306,
+      "abs_pct_sum": 409.02260492209905,
+      "premium_mae": 0.7341302237586089
+    },
+    "after": {
+      "priced": 18,
+      "inside": 14,
+      "under5": 10,
+      "both": 9,
+      "median": 4.492142248026978,
+      "abs_pct_sum": 87.50110494011335,
+      "premium_mae": 0.129041985457652
+    },
+    "estimated_dates": [
+      "2027-02-04",
+      "2027-02-11"
+    ],
+    "cash": [],
+    "uncertain": false,
+    "local": false,
+    "key": "b9fe95d69ed644a0ac07a65d4d9ccdaffd106094623bdb779a45aeb8916e8c90"
+  },
+  {
+    "asof": "2026-12-18",
+    "symbol": "AMZN",
+    "expiry": "2027-01-29",
+    "eligible": 16,
+    "before": {
+      "priced": 16,
+      "inside": 0,
+      "under5": 0,
+      "both": 0,
+      "median": 24.36694722093597,
+      "abs_pct_sum": 470.8000409893282,
+      "premium_mae": 0.9185729666334624
+    },
+    "after": {
+      "priced": 16,
+      "inside": 13,
+      "under5": 12,
+      "both": 12,
+      "median": 2.946334752389353,
+      "abs_pct_sum": 86.30721517713727,
+      "premium_mae": 0.13154395692763438
+    },
+    "estimated_dates": [
+      "2027-02-04",
+      "2027-02-11"
+    ],
+    "cash": [],
+    "uncertain": false,
+    "local": false,
+    "key": "f23e0c63a8a270942be8b86fbaaff9a15743954725418c29abc86b9467f4bbde"
+  },
+  {
     "asof": "2026-12-21",
     "symbol": "AMZN",
     "expiry": "2027-01-29",
@@ -218,6 +1290,7 @@
       "priced": 15,
       "inside": 1,
       "under5": 0,
+      "both": 0,
       "median": 28.339217515308675,
       "abs_pct_sum": 472.2038650808103,
       "premium_mae": 0.998550117580736
@@ -226,6 +1299,7 @@
       "priced": 15,
       "inside": 11,
       "under5": 8,
+      "both": 8,
       "median": 3.2641434212935825,
       "abs_pct_sum": 76.90851482635667,
       "premium_mae": 0.14459692171436156
@@ -248,6 +1322,7 @@
       "priced": 15,
       "inside": 0,
       "under5": 0,
+      "both": 0,
       "median": 13.894984869488628,
       "abs_pct_sum": 243.50108249016978,
       "premium_mae": 0.5376697253904632
@@ -256,6 +1331,7 @@
       "priced": 15,
       "inside": 12,
       "under5": 13,
+      "both": 10,
       "median": 2.723195204174353,
       "abs_pct_sum": 42.06912769495424,
       "premium_mae": 0.11898544910725767
@@ -278,6 +1354,7 @@
       "priced": 14,
       "inside": 0,
       "under5": 0,
+      "both": 0,
       "median": 17.74891773887768,
       "abs_pct_sum": 276.21290708684427,
       "premium_mae": 0.6119012852310263
@@ -286,6 +1363,7 @@
       "priced": 14,
       "inside": 13,
       "under5": 14,
+      "both": 13,
       "median": 2.616790852374748,
       "abs_pct_sum": 33.417464918597894,
       "premium_mae": 0.10527797037333365
@@ -308,6 +1386,7 @@
       "priced": 14,
       "inside": 0,
       "under5": 0,
+      "both": 0,
       "median": 20.85024309778234,
       "abs_pct_sum": 292.271709903598,
       "premium_mae": 0.5808207625945755
@@ -316,6 +1395,7 @@
       "priced": 14,
       "inside": 11,
       "under5": 13,
+      "both": 10,
       "median": 2.9382850755843424,
       "abs_pct_sum": 40.25356740945183,
       "premium_mae": 0.09403323461927361
@@ -338,6 +1418,7 @@
       "priced": 15,
       "inside": 1,
       "under5": 3,
+      "both": 1,
       "median": 11.171789670973702,
       "abs_pct_sum": 163.40647343357165,
       "premium_mae": 0.4980568194329696
@@ -346,6 +1427,7 @@
       "priced": 15,
       "inside": 13,
       "under5": 12,
+      "both": 12,
       "median": 3.5920455985086264,
       "abs_pct_sum": 54.61090797034706,
       "premium_mae": 0.15098659215608326
@@ -367,6 +1449,7 @@
       "priced": 15,
       "inside": 1,
       "under5": 0,
+      "both": 0,
       "median": 13.580752871734273,
       "abs_pct_sum": 226.33205356426203,
       "premium_mae": 0.6776202297654689
@@ -375,6 +1458,7 @@
       "priced": 15,
       "inside": 11,
       "under5": 5,
+      "both": 5,
       "median": 6.474344889630721,
       "abs_pct_sum": 118.31893889905216,
       "premium_mae": 0.3468546858408833
@@ -396,6 +1480,7 @@
       "priced": 14,
       "inside": 3,
       "under5": 2,
+      "both": 2,
       "median": 9.528335404936414,
       "abs_pct_sum": 130.20175442044575,
       "premium_mae": 0.5156141290506085
@@ -404,6 +1489,7 @@
       "priced": 14,
       "inside": 11,
       "under5": 11,
+      "both": 11,
       "median": 3.6778042708311727,
       "abs_pct_sum": 51.85330528553492,
       "premium_mae": 0.203946958960294
@@ -417,6 +1503,443 @@
     "key": "6ea505268f7ba58e0fdabb7981c5e6e76f16ceb4b412deff250318cac5ae0c46"
   },
   {
+    "asof": "2026-12-02",
+    "symbol": "SPY",
+    "expiry": "2027-01-15",
+    "eligible": 23,
+    "before": {
+      "priced": 20,
+      "inside": 1,
+      "under5": 6,
+      "both": 1,
+      "median": 7.308545170143702,
+      "abs_pct_sum": 143.68917596884637,
+      "premium_mae": 0.3713919221400729
+    },
+    "after": {
+      "priced": 20,
+      "inside": 7,
+      "under5": 19,
+      "both": 7,
+      "median": 1.762306879462435,
+      "abs_pct_sum": 50.330844356934215,
+      "premium_mae": 0.04495120196610723
+    },
+    "estimated_dates": [],
+    "cash": [
+      [
+        16,
+        1.88883
+      ]
+    ],
+    "uncertain": false,
+    "local": true,
+    "key": "9330239b0e02e8fbeaeb6e692e2347e5a4896fecd060e8ebaa5a6d0b81221f0a"
+  },
+  {
+    "asof": "2026-12-03",
+    "symbol": "SPY",
+    "expiry": "2027-01-15",
+    "eligible": 22,
+    "before": {
+      "priced": 20,
+      "inside": 2,
+      "under5": 9,
+      "both": 2,
+      "median": 5.708850492867176,
+      "abs_pct_sum": 103.45116583553401,
+      "premium_mae": 0.3016398041434493
+    },
+    "after": {
+      "priced": 20,
+      "inside": 7,
+      "under5": 17,
+      "both": 7,
+      "median": 1.3940463386023183,
+      "abs_pct_sum": 71.31703665119691,
+      "premium_mae": 0.03390989497754162
+    },
+    "estimated_dates": [],
+    "cash": [
+      [
+        15,
+        1.88883
+      ]
+    ],
+    "uncertain": false,
+    "local": true,
+    "key": "df04d37e3a3c8a5109192e6b9b878ddc66e82948661b7b28966c05a3a12e2e17"
+  },
+  {
+    "asof": "2026-12-04",
+    "symbol": "SPY",
+    "expiry": "2027-01-15",
+    "eligible": 21,
+    "before": {
+      "priced": 18,
+      "inside": 1,
+      "under5": 7,
+      "both": 1,
+      "median": 5.485088566510514,
+      "abs_pct_sum": 112.63182577351188,
+      "premium_mae": 0.35044812328318975
+    },
+    "after": {
+      "priced": 18,
+      "inside": 6,
+      "under5": 16,
+      "both": 6,
+      "median": 1.2340173368810854,
+      "abs_pct_sum": 49.871731200089286,
+      "premium_mae": 0.06418321647069629
+    },
+    "estimated_dates": [],
+    "cash": [
+      [
+        14,
+        1.88883
+      ]
+    ],
+    "uncertain": false,
+    "local": true,
+    "key": "3b0d5299be698d6baafcf694087f2eeac4e0cc9e4aa094799479217a0cbfb2fe"
+  },
+  {
+    "asof": "2026-12-07",
+    "symbol": "SPY",
+    "expiry": "2027-01-15",
+    "eligible": 20,
+    "before": {
+      "priced": 17,
+      "inside": 1,
+      "under5": 12,
+      "both": 1,
+      "median": 4.083055551742369,
+      "abs_pct_sum": 63.15930737090468,
+      "premium_mae": 0.3110852256228825
+    },
+    "after": {
+      "priced": 17,
+      "inside": 6,
+      "under5": 16,
+      "both": 6,
+      "median": 0.6578178623898019,
+      "abs_pct_sum": 22.63434871751058,
+      "premium_mae": 0.045301626040867835
+    },
+    "estimated_dates": [],
+    "cash": [
+      [
+        11,
+        1.88883
+      ]
+    ],
+    "uncertain": false,
+    "local": true,
+    "key": "90501e791041e3d78ebf6644e17cb9601de86154c3413bbd935a5ff8916d3f53"
+  },
+  {
+    "asof": "2026-12-08",
+    "symbol": "SPY",
+    "expiry": "2027-01-22",
+    "eligible": 21,
+    "before": {
+      "priced": 20,
+      "inside": 2,
+      "under5": 9,
+      "both": 2,
+      "median": 6.6503614654281495,
+      "abs_pct_sum": 131.9285647534293,
+      "premium_mae": 0.3875908103378373
+    },
+    "after": {
+      "priced": 20,
+      "inside": 3,
+      "under5": 16,
+      "both": 3,
+      "median": 1.3358793634439494,
+      "abs_pct_sum": 63.579499858781844,
+      "premium_mae": 0.102334765911213
+    },
+    "estimated_dates": [],
+    "cash": [
+      [
+        10,
+        1.88883
+      ]
+    ],
+    "uncertain": false,
+    "local": true,
+    "key": "cc6abeba5d77f444260feb8190cf0c0c2a6e89cda2ee5beb61bfee97ccd7bad4"
+  },
+  {
+    "asof": "2026-12-09",
+    "symbol": "SPY",
+    "expiry": "2027-01-22",
+    "eligible": 20,
+    "before": {
+      "priced": 18,
+      "inside": 13,
+      "under5": 5,
+      "both": 5,
+      "median": 6.50937767365991,
+      "abs_pct_sum": 111.91515364336247,
+      "premium_mae": 0.39517159997223905
+    },
+    "after": {
+      "priced": 18,
+      "inside": 16,
+      "under5": 16,
+      "both": 16,
+      "median": 1.4923668220294481,
+      "abs_pct_sum": 38.80810559268424,
+      "premium_mae": 0.11174039619932727
+    },
+    "estimated_dates": [],
+    "cash": [
+      [
+        9,
+        1.88883
+      ]
+    ],
+    "uncertain": false,
+    "local": true,
+    "key": "29c8721df7901817c9a4f59e178c241a3d7b871bc072727e2ec70259a5761829"
+  },
+  {
+    "asof": "2026-12-10",
+    "symbol": "SPY",
+    "expiry": "2027-01-22",
+    "eligible": 22,
+    "before": {
+      "priced": 20,
+      "inside": 2,
+      "under5": 10,
+      "both": 2,
+      "median": 5.133559887069502,
+      "abs_pct_sum": 95.44579231544607,
+      "premium_mae": 0.37151939911962223
+    },
+    "after": {
+      "priced": 20,
+      "inside": 10,
+      "under5": 17,
+      "both": 10,
+      "median": 0.7445546973010521,
+      "abs_pct_sum": 38.91797226313446,
+      "premium_mae": 0.07424151391369635
+    },
+    "estimated_dates": [],
+    "cash": [
+      [
+        8,
+        1.88883
+      ]
+    ],
+    "uncertain": false,
+    "local": true,
+    "key": "5e2e81ace0358ba983c35c5bdd7cd6d9210d9935b0e4ce8628583765980588a1"
+  },
+  {
+    "asof": "2026-12-11",
+    "symbol": "SPY",
+    "expiry": "2027-01-22",
+    "eligible": 23,
+    "before": {
+      "priced": 21,
+      "inside": 5,
+      "under5": 12,
+      "both": 3,
+      "median": 3.605074872899938,
+      "abs_pct_sum": 117.9682342091185,
+      "premium_mae": 0.16888370197503283
+    },
+    "after": {
+      "priced": 21,
+      "inside": 5,
+      "under5": 18,
+      "both": 4,
+      "median": 1.6145058678498645,
+      "abs_pct_sum": 59.37398931680546,
+      "premium_mae": 0.11833415386201648
+    },
+    "estimated_dates": [],
+    "cash": [
+      [
+        7,
+        1.88883
+      ]
+    ],
+    "uncertain": false,
+    "local": true,
+    "key": "ce6e6bb762d929cc377d8704b179813132ec21c8f79d6049df577c99268a95fd"
+  },
+  {
+    "asof": "2026-12-14",
+    "symbol": "SPY",
+    "expiry": "2027-01-22",
+    "eligible": 22,
+    "before": {
+      "priced": 20,
+      "inside": 4,
+      "under5": 14,
+      "both": 4,
+      "median": 2.3194549803892883,
+      "abs_pct_sum": 102.24649412421938,
+      "premium_mae": 0.16670110851287875
+    },
+    "after": {
+      "priced": 20,
+      "inside": 5,
+      "under5": 17,
+      "both": 5,
+      "median": 1.5200286955759315,
+      "abs_pct_sum": 55.98816369021536,
+      "premium_mae": 0.12867232838460935
+    },
+    "estimated_dates": [],
+    "cash": [
+      [
+        4,
+        1.88883
+      ]
+    ],
+    "uncertain": false,
+    "local": true,
+    "key": "c1483c5a4a863a0648692ccca9c8a55bcaf1a09c4557e441a5ebc48136f1b698"
+  },
+  {
+    "asof": "2026-12-15",
+    "symbol": "SPY",
+    "expiry": "2027-01-29",
+    "eligible": 23,
+    "before": {
+      "priced": 19,
+      "inside": 1,
+      "under5": 19,
+      "both": 1,
+      "median": 2.5972862775826098,
+      "abs_pct_sum": 49.923663540429196,
+      "premium_mae": 0.2495243811641147
+    },
+    "after": {
+      "priced": 19,
+      "inside": 7,
+      "under5": 18,
+      "both": 7,
+      "median": 0.973897848601126,
+      "abs_pct_sum": 26.868478433801076,
+      "premium_mae": 0.07105937954509832
+    },
+    "estimated_dates": [],
+    "cash": [
+      [
+        3,
+        1.88883
+      ]
+    ],
+    "uncertain": false,
+    "local": true,
+    "key": "75084bb3c2d0b218344024e3622b8444c610f3d68b9789051fe25fe1091be24e"
+  },
+  {
+    "asof": "2026-12-16",
+    "symbol": "SPY",
+    "expiry": "2027-01-29",
+    "eligible": 22,
+    "before": {
+      "priced": 21,
+      "inside": 4,
+      "under5": 16,
+      "both": 4,
+      "median": 3.7362706900943987,
+      "abs_pct_sum": 78.63717098640787,
+      "premium_mae": 0.26488640844429
+    },
+    "after": {
+      "priced": 21,
+      "inside": 18,
+      "under5": 19,
+      "both": 17,
+      "median": 0.70096861351538,
+      "abs_pct_sum": 32.82703382682678,
+      "premium_mae": 0.0336564676955979
+    },
+    "estimated_dates": [],
+    "cash": [
+      [
+        2,
+        1.88883
+      ]
+    ],
+    "uncertain": false,
+    "local": true,
+    "key": "899bcf8919b35b5e049795e586630cc145fa44f22db6103a27ae5e9325c489ea"
+  },
+  {
+    "asof": "2026-12-17",
+    "symbol": "SPY",
+    "expiry": "2027-01-29",
+    "eligible": 22,
+    "before": {
+      "priced": 20,
+      "inside": 6,
+      "under5": 8,
+      "both": 5,
+      "median": 6.549803422689974,
+      "abs_pct_sum": 124.94504559291607,
+      "premium_mae": 0.4494745816394981
+    },
+    "after": {
+      "priced": 20,
+      "inside": 15,
+      "under5": 18,
+      "both": 15,
+      "median": 0.91407427087506,
+      "abs_pct_sum": 44.719852358012766,
+      "premium_mae": 0.09184571834544211
+    },
+    "estimated_dates": [],
+    "cash": [
+      [
+        1,
+        1.88883
+      ]
+    ],
+    "uncertain": false,
+    "local": true,
+    "key": "7cab929b7736f9887225da82a98e757c895d7a5f316ada2efb41a680224313b9"
+  },
+  {
+    "asof": "2026-12-18",
+    "symbol": "SPY",
+    "expiry": "2027-01-29",
+    "eligible": 20,
+    "before": {
+      "priced": 18,
+      "inside": 5,
+      "under5": 15,
+      "both": 5,
+      "median": 1.4876357065616577,
+      "abs_pct_sum": 60.41725639061291,
+      "premium_mae": 0.07855210158195533
+    },
+    "after": {
+      "priced": 18,
+      "inside": 11,
+      "under5": 15,
+      "both": 11,
+      "median": 0.5167551605787579,
+      "abs_pct_sum": 39.75431135237828,
+      "premium_mae": 0.04697055735496872
+    },
+    "estimated_dates": [],
+    "cash": [],
+    "uncertain": false,
+    "local": true,
+    "key": "b7ed11bbfc44c847c4d7e6979cd5361b6c2c8be3f671f526b15eabdda3beee77"
+  },
+  {
     "asof": "2026-12-21",
     "symbol": "SPY",
     "expiry": "2027-01-29",
@@ -425,6 +1948,7 @@
       "priced": 20,
       "inside": 2,
       "under5": 16,
+      "both": 2,
       "median": 2.2779163349603273,
       "abs_pct_sum": 80.1844126163232,
       "premium_mae": 0.08723262455602543
@@ -433,6 +1957,7 @@
       "priced": 20,
       "inside": 11,
       "under5": 16,
+      "both": 11,
       "median": 0.5557161000451937,
       "abs_pct_sum": 61.618703252716415,
       "premium_mae": 0.04627966395362952
@@ -452,6 +1977,7 @@
       "priced": 19,
       "inside": 3,
       "under5": 15,
+      "both": 3,
       "median": 2.284524637901736,
       "abs_pct_sum": 65.70788392374527,
       "premium_mae": 0.10507072657395666
@@ -460,6 +1986,7 @@
       "priced": 19,
       "inside": 5,
       "under5": 19,
+      "both": 5,
       "median": 2.064737209606248,
       "abs_pct_sum": 35.948508540400844,
       "premium_mae": 0.07914405225967455
@@ -479,6 +2006,7 @@
       "priced": 18,
       "inside": 2,
       "under5": 15,
+      "both": 2,
       "median": 3.0177645164820017,
       "abs_pct_sum": 54.32965719281066,
       "premium_mae": 0.08933622236830957
@@ -487,6 +2015,7 @@
       "priced": 18,
       "inside": 4,
       "under5": 18,
+      "both": 4,
       "median": 2.3390638247604887,
       "abs_pct_sum": 38.33446453762532,
       "premium_mae": 0.08025432773168398
@@ -506,6 +2035,7 @@
       "priced": 18,
       "inside": 2,
       "under5": 10,
+      "both": 2,
       "median": 4.658619174837554,
       "abs_pct_sum": 81.4546302336862,
       "premium_mae": 0.16904373725687977
@@ -514,6 +2044,7 @@
       "priced": 18,
       "inside": 7,
       "under5": 18,
+      "both": 7,
       "median": 2.0390853298414844,
       "abs_pct_sum": 36.99435313097978,
       "premium_mae": 0.06390615403538236
@@ -533,6 +2064,7 @@
       "priced": 18,
       "inside": 5,
       "under5": 15,
+      "both": 5,
       "median": 2.2493995475257673,
       "abs_pct_sum": 51.08741893577858,
       "premium_mae": 0.10594823148467636
@@ -541,6 +2073,7 @@
       "priced": 18,
       "inside": 3,
       "under5": 17,
+      "both": 3,
       "median": 2.808683204348367,
       "abs_pct_sum": 52.11236827317494,
       "premium_mae": 0.08846283410130407
@@ -560,6 +2093,7 @@
       "priced": 19,
       "inside": 1,
       "under5": 12,
+      "both": 1,
       "median": 3.934945285150255,
       "abs_pct_sum": 117.91399623918582,
       "premium_mae": 0.10137898438610614
@@ -568,6 +2102,7 @@
       "priced": 19,
       "inside": 3,
       "under5": 17,
+      "both": 2,
       "median": 2.009310148154668,
       "abs_pct_sum": 72.26855891116375,
       "premium_mae": 0.037552080620722475
@@ -587,6 +2122,7 @@
       "priced": 18,
       "inside": 1,
       "under5": 13,
+      "both": 1,
       "median": 3.2768153609381425,
       "abs_pct_sum": 101.05395151048698,
       "premium_mae": 0.10441611259021352
@@ -595,6 +2131,7 @@
       "priced": 18,
       "inside": 2,
       "under5": 16,
+      "both": 2,
       "median": 1.3332886626571043,
       "abs_pct_sum": 36.60551638542055,
       "premium_mae": 0.04431523656055433

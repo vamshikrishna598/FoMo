@@ -295,14 +295,15 @@ function priorityReview(book){
     const method=book.symbol==='SPY'?(r.local?'American · spline':'American · SVI'):
       r.uncertain?'Uncertain date · SVI':r.estimated_dates.length?'Event scenario':'SVI';
     return [escapeHtml(r.asof),escapeHtml(r.expiry),method,Number(x.priced)+' / '+Number(r.eligible),
-      Number(b.inside)+' → '+Number(x.inside),Number(x.under5)+' / '+Number(x.priced),
+      Number(b.inside)+' → '+Number(x.inside),Number(x.under5)+' / '+Number(x.priced),x.both==null?'—':Number(x.both),
       fmt(b.median,2)+'% → '+fmt(x.median,2)+'%'];
   });
-  const note='Earlier model → candidate on the same strikes. Absolute errors versus bid/ask midpoints. The entire test expiry is excluded from calibration. '+
+  const stale=rows.at(-1).asof===book.asof?'':'No comparison for the current book. Showing earlier dates. ';
+  const note=stale+'Earlier model → candidate on the same strikes. Absolute errors versus bid/ask midpoints. The entire test expiry is excluded from calibration. '+
     (book.symbol==='SPY'?'American exercise with estimated cash dividends on ex-dates. Local fits must pass calendar and butterfly screens.':
     'Earnings dates are estimates. A test expiry between candidate dates uses ordinary interpolation.');
   return table('Expiry validation · '+rows.length+' sessions',
-    ['As of','Held out','Method','Priced / eligible','Inside spread','Below 5%','Median error'],lines,note);
+    ['As of','Held out','Method','Priced / eligible','Inside spread','Below 5%','Pass both','Median error'],lines,note);
 }
 function expiryReview(r){
   if(!r?.models)return '<section><h2>Expiry validation</h2><small>No whole-expiry check in this snapshot.</small></section>';

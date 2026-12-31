@@ -70,6 +70,12 @@ def event_iv(engine, days, strike, events):
     # Average the two baseline variance-rate assumptions (near and far tenor).
     dates = engine.svi_params.days
     lo, hi = dates[dates < days].max(), dates[dates > days].min()
+    # The measured increment is conditional on the two observed maturities.
+    # An announcement before the near expiry is already in both quotes, and
+    # one after the far expiry cannot contribute to this interval.
+    events = [e for e in events if lo < e <= hi]
+    if not events:
+        return ordinary
     atm = []
     for d in [lo, hi]:
         df = engine.svi_quotes[engine.svi_quotes.days == d]
@@ -98,6 +104,9 @@ def measure(rows):
         priced=len(rows),
         inside=int(sum(r.bid <= p <= r.ask for r, p in rows)),
         under5=int(sum(rel < 5)),
+        both=int(
+            sum(r.bid <= p <= r.ask and error < 5 for (r, p), error in zip(rows, rel, strict=True))
+        ),
         median=float(np.median(rel)),
         abs_pct_sum=float(rel.sum()),
         premium_mae=float(np.mean(np.abs(delta))),
@@ -207,8 +216,9 @@ def update(book, previous):
         rows = history(book)
         if not rows or rows[-1]["asof"] != book["asof"]:
             result = evaluate(book)
-            result["key"] = input_key(book)
-            rows.append(result)
+            if result["after"] and result["before"]:
+                result["key"] = input_key(book)
+                rows.append(result)
         book["priority_history"] = rows[-20:]
     except (KeyError, ValueError, RuntimeError, ArithmeticError):
         logging.getLogger(__name__).warning(

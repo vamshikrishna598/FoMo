@@ -110,3 +110,39 @@ def test_target_never_in_fit_and_session_keys(monkeypatch):
     assert priority.history(book)[-1]["asof"] == book["asof"]
     book["rows"][0]["premium"] += 0.1
     assert all(r["asof"] < book["asof"] for r in priority.history(book))
+
+
+def test_same_contract_must_meet_both_conditions():
+    from types import SimpleNamespace
+
+    from hosted.priority import measure
+
+    narrow = SimpleNamespace(bid=9.99, ask=10.01, premium=10)
+    wide = SimpleNamespace(bid=9.0, ask=11.0, premium=10)
+    result = measure([(narrow, 10.20), (wide, 10.7), (wide, 10.1)])
+    assert result["inside"] == result["under5"] == 2
+    assert result["both"] == 1
+
+
+def test_outside_event_cannot_dilute_bracket_variance():
+    from types import SimpleNamespace
+
+    import pandas as pd
+
+    from hosted.priority import event_iv
+
+    engine = SimpleNamespace(
+        svi_params=pd.DataFrame({"days": [20, 50]}),
+        svi_quotes=pd.DataFrame({"days": [20, 50], "forward": [100, 100]}),
+    )
+
+    def get_iv(t, k, limit, event_day=None):
+        if event_day is not None:
+            assert 20 < event_day <= 50
+            return 0.31
+        return 0.2 if t == 20 else 0.28
+
+    engine.get_svi_iv = get_iv
+    a = event_iv(engine, 40, 100, [35])
+    assert event_iv(engine, 40, 100, [15, 35, 60]) == a
+    assert event_iv(engine, 40, 100, [15, 60]) == 0.28

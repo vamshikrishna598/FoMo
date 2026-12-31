@@ -28,6 +28,7 @@ def backfill(end, sessions, output):
             print(day, symbol, type(exc).__name__, str(exc)[:130], flush=True)
             return None
 
+    completed = 0
     for day in reversed(dates):
         try:
             rows = sql(
@@ -51,6 +52,7 @@ def backfill(end, sessions, output):
                 )
             )
         books = {s: b for s, b in books.items() if b}
+        completed += int(len(books) == 3)
         data = dict(date=str(day), credit=CREDIT, books=books)
         (output / f"{day}.json").write_text(json.dumps(data, allow_nan=False))
         print(day, len(books), "books", flush=True)
@@ -66,7 +68,7 @@ def backfill(end, sessions, output):
                 flush=True,
             )
 
-    if len(list(output.glob("*.json"))) < sessions:
+    if completed < sessions:
         raise RuntimeError("Incomplete history")
 
 
